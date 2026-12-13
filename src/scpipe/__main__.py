@@ -22,9 +22,11 @@ def validate(config: ConfigOpt) -> None:
 
 @app.command()
 def run(config: ConfigOpt) -> None:
-    """Run the full pipeline. Implemented in Phases 1 to 3."""
-    load_config(config)
-    raise typer.Exit("run is not implemented yet (Phase 1)")
+    """Run the pipeline. Phase 1 covers steps 1 to 8 (load through UMAP)."""
+    from scpipe.pipeline import run_pipeline  # heavy imports only when running
+
+    cfg = load_config(config)
+    run_pipeline(cfg, config)
 
 
 @app.command("export-app-data")

@@ -18,7 +18,7 @@ qc:
   mad_log1p_n_genes: 5
   mad_pct_counts_top_genes: 5
   mad_pct_mito: 3
-  pct_mito_ceiling: 8        # hard ceiling, from the scverse best-practices QC chapter
+  pct_mito_ceiling: 8        # PROVISIONAL, check against this dataset in Phase 3
   min_cells_per_gene: 20     # from the scverse best-practices QC chapter
 
 doublets:
@@ -34,6 +34,7 @@ hvg:
 
 pca:
   n_comps: 50
+  scale: false               # see DECISIONS.md D1.x
   n_pcs_for_neighbors: 30    # PROVISIONAL, decided from the variance plot in Phase 1
   random_state: 0
 
@@ -64,6 +65,11 @@ celltypist:
   model: Developing_Mouse_Brain.pkl
   majority_voting: true
   label_map: resources/celltypist_label_map.yaml
+
+figures:
+  # genes drawn on the UMAP as a sanity check that known populations separate
+  umap_genes: [Sox2, Eomes, Neurod6, Gad2, Reln, Cldn5, C1qa]
+  dpi: 150
 
 output:
   results_dir: results

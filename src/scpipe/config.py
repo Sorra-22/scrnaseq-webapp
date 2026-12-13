@@ -27,6 +27,10 @@ class DatasetConfig(_Strict):
     filename: str
     species: Literal["human", "mouse"]
     tissue: str
+    raw_dir: Path = Path("data/raw")
+
+    def h5_path(self) -> Path:
+        return self.raw_dir / self.id / self.filename
 
 
 class QCConfig(_Strict):
@@ -56,6 +60,7 @@ class HVGConfig(_Strict):
 
 class PCAConfig(_Strict):
     n_comps: int = Field(gt=1)
+    scale: bool
     n_pcs_for_neighbors: int = Field(gt=1)
     random_state: int = 0
 
@@ -109,6 +114,11 @@ class CellTypistConfig(_Strict):
     label_map: Path
 
 
+class FiguresConfig(_Strict):
+    umap_genes: list[str] = Field(default_factory=list)  # sanity-check genes drawn on the UMAP
+    dpi: int = Field(default=150, gt=0)
+
+
 class OutputConfig(_Strict):
     results_dir: Path
     db_path: Path
@@ -127,6 +137,7 @@ class PipelineConfig(_Strict):
     markers: MarkerConfig
     annotation: AnnotationConfig
     celltypist: CellTypistConfig
+    figures: FiguresConfig
     output: OutputConfig
 
     @model_validator(mode="after")

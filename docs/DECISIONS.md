@@ -33,7 +33,7 @@ Each entry: what was chosen, why, the alternative considered, and the evidence. 
 - **Why:** MAD thresholds adapt to each dataset's own distribution instead of using fixed cutoffs copied from another experiment. 5 MADs is permissive on purpose: it removes clear outliers while keeping small but real populations. The mito metric gets a tighter 3 MADs because high mitochondrial fraction is a direct sign of damaged cells.
 - **Source:** Heumos et al., "Best practices for single-cell analysis across modalities", Nature Reviews Genetics (2023), and its companion online book (sc-best-practices.org), Quality Control chapter.
 - **Alternative:** fixed thresholds (for example, more than 200 genes and less than 5% mito, as in older Seurat tutorials). These do not adapt across tissues or chemistries.
-- **Status:** the values will be checked against the QC violin plots in Phase 1.
+- **Status:** checked in Phase 1. The MAD rules were kept. The 8% hard ceiling was replaced for PBMC 10k; see D1.1.
 
 ### D0.5 Values left provisional until the data is seen
 
@@ -69,3 +69,76 @@ These are in the config so the schema is complete, but they will be decided from
 ### D0.8 Repo name
 
 - **Chosen:** `scrnaseq-webapp`, as suggested in CLAUDE.md. The local folder is renamed from `sc-rnaseq-prj` between sessions, because renaming the folder an active session runs in breaks that session.
+
+## Phase 1: Core pipeline on PBMC 10k
+
+Run: `pbmc10k_20261213-170943_22980ea5`. All numbers below come from `results/<run_id>/summary.json`, `results/<run_id>/thresholds.yaml`, or the exploration outputs named in each entry.
+
+### D1.1 Mitochondrial ceiling raised from 8% to 15% for PBMC 10k
+
+- **Chosen:** `qc.pct_mito_ceiling: 15`. The active cutoff is the dataset's own 3-MAD upper bound, 14.0%, because it is lower than the ceiling. The ceiling stays in place as a safety net.
+- **Why:** with the 8% ceiling from the scverse book's example, 8,228 of 11,769 cells (70%) were removed and only 3,327 remained. The median cell in this dataset has 9.1% mito, so 8% cut through the middle of the distribution instead of trimming its tail. Three pieces of evidence say the cells between 8% and 14% are healthy:
+  1. Cells in that range have normal library sizes. Median total counts and genes: 7,594 and 2,106 at 5 to 8% mito, 7,149 and 2,048 at 8 to 10%, 6,233 and 1,859 at 10 to 12%. Damaged cells lose cytoplasmic mRNA, so they would show low counts and genes. That drop only appears above 15% (4,611 and 1,572 at 15 to 20%; 3,370 and 1,310 above 20%).
+  2. High mito is spread across every cell type. In an exploration clustering without a ceiling, 53% to 90% of the cells in every cluster were above 8%, including T cells, NK cells, B cells and monocytes. There was no separate high-mito, low-count cluster.
+  3. An 8% ceiling would remove cell types unevenly: about 90% of the NK/CD8 cluster and 83 to 85% of the B cell clusters, versus about 53% of the largest T cell cluster. This would distort cell-type proportions.
+- **Alternatives considered:** 8% (3,448 cells pass before doublet removal, below the 5,000 requirement); 10% (7,303 pass, still removes many healthy-looking cells and skews composition); 12% (9,458 pass). 15% or higher all give the same 10,326 cells, because the MAD bound takes over at 14.0%.
+- **Why 15 and not higher:** 15% is where the counts and genes per cell start to drop, so it is a defensible limit to keep for datasets where the MAD bound might be very loose.
+- **Not done:** the cell-count requirement was not used to pick the threshold. The threshold follows the damage signal; the cell count is a consequence.
+- **Evidence:** `results/explorations/pbmc10k_mito/` (`cells_by_ceiling.csv`, `counts_genes_by_mito_bin.csv`, `mito_by_explore_cluster.csv`, `mito_histogram.png`, `umap_no_ceiling.png`), made by `scripts/explore_mito_ceiling.py`. The exploration clustering (Leiden, resolution 0.5) was only used for this check.
+- **For E18 brain:** its config keeps 8% as a placeholder. It will be checked against that dataset's own distribution in Phase 3, not copied from PBMC.
+
+### D1.2 Mitochondrial rule is one-sided
+
+- **Chosen:** remove cells above median + 3 MAD (or the ceiling) only. Low mito fraction is not a removal criterion.
+- **Why:** a low mitochondrial fraction does not indicate a damaged or empty droplet. The other three metrics (counts, genes, top-20 percent) stay two-sided because both tails of those are informative (low: empty or broken droplets; high: possible multiplets).
+- **Alternative:** two-sided MAD, as in the scverse book's helper function. On this dataset it would have removed 114 more cells with mito below 4.3%.
+- **Evidence:** `thresholds.yaml`, keys `mad_lower_not_applied` and `n_below_mad_lower_not_removed`.
+
+### D1.3 QC result for PBMC 10k
+
+| Metric | Lower | Upper | Cells flagged |
+|---|---|---|---|
+| Total counts (5 MAD on log1p) | 1,271 | 33,450 | 524 |
+| Genes per cell (5 MAD on log1p) | 552 | 6,570 | 536 |
+| % counts in top 20 genes (5 MAD) | 15.0 | 37.4 | 794 |
+| % mito (3 MAD, upper only) | none | 14.0 | 1,246 |
+
+A cell can be flagged by more than one rule; 1,443 cells were flagged by at least one. 11,769 cells before QC, 10,326 after QC, 486 doublets removed, 9,840 cells in the final object. Genes detected in at least 20 cells: 15,775 of 33,538.
+
+### D1.4 Doublet detection: Scrublet after QC, expected rate 0.05
+
+- **Chosen:** `sc.pp.scrublet` on raw counts of the QC-filtered cells, `expected_doublet_rate: 0.05` (scanpy's default), automatic score threshold.
+- **Why the rate does not matter much here:** the expected rate rescales the doublet scores, and the automatic threshold moves with them. Rates of 0.05, 0.076 and 0.10 called exactly the same 486 cells (Jaccard overlap 1.0). Only 0.03 changed the calls, to 458 cells (Jaccard 0.94).
+- **Why the automatic threshold is trustworthy here:** the observed score histogram is bimodal, and the threshold (0.196) falls in the gap between the singlet peak and the second mode (`figures/scrublet_scores.png`). If the histogram were not bimodal, the automatic threshold would be unreliable and a manual one would be needed.
+- **Alternative considered:** running Scrublet before QC filtering. Low-quality cells would then be included when Scrublet simulates doublets. The project spec places it after filtering, and that is what was done.
+- **Result:** 486 doublets removed, 4.7% of the QC-passing cells.
+- **Evidence:** `results/explorations/pbmc10k_phase1_params/doublet_rate_sensitivity.csv`, made by `scripts/explore_phase1_params.py`.
+
+### D1.5 scikit-image added as a dependency (approved)
+
+- scanpy's Scrublet sets its automatic threshold with Otsu's method from scikit-image, which was not in the original stack. Approved and pinned at 0.26.0. The alternative was a manually chosen threshold in the config.
+
+### D1.6 PCA on log-normalized HVGs without scaling
+
+- **Chosen:** `pca.scale: false`. PCA runs on the log-normalized expression of the 2,000 HVGs.
+- **Why:** scaling gives every gene unit variance, so a lowly expressed, noisy gene counts as much as a strongly varying marker gene. Without scaling, genes with larger log-expression variance (typically the cell-type markers) contribute more.
+- **Alternative:** scaling to unit variance with clipping at 10, the default in Seurat and the classic scanpy tutorial. It is available through the config option.
+- **Not done:** scaled and unscaled PCA were not compared on this dataset. The marker-gene UMAP (`figures/umap_genes.png`) shows T, CD8 T, NK, B, CD14 monocyte, CD16 monocyte and platelet populations separating with the unscaled version.
+
+### D1.7 30 PCs for the neighbor graph
+
+- **Chosen:** `pca.n_pcs_for_neighbors: 30`.
+- **Why:** in `figures/pca_variance.png` the variance per PC falls steeply until about PC 10 and flattens out by about PC 15 to 20. Past that each PC adds 0.1 to 0.2% of variance. 30 PCs sits past the elbow, so it keeps the signal of small populations that may only appear in later PCs, while leaving out the flat tail.
+- **Sensitivity check:** Leiden clustering (exploration only, resolution 0.5, one seed) was run for 10, 15, 20, 30, 40 and 50 PCs. 10 PCs was clearly different from all others (ARI 0.64 to 0.68). From 15 to 50 PCs the cluster count was stable (14 or 15), and the ARI between choices ranged from 0.67 to 0.89, with no consistent trend by distance between PC counts (for example 30 vs 50 was 0.85 but 30 vs 40 was 0.67). This suggests the remaining differences come mostly from Leiden's own variability, which Phase 2's seed-stability measurement will quantify, rather than from the PC count.
+- **Alternatives:** 15 to 20 PCs (at the elbow) would also be defensible; 10 is too few.
+- **Evidence:** `results/explorations/pbmc10k_phase1_params/n_pcs_leiden_ari.csv` and `n_pcs_n_clusters.csv`.
+
+### D1.8 Version pins added to fix a library incompatibility
+
+- **Problem:** pynndescent 0.7 and 0.8 return a newer scipy sparse type (`csr_array`) that scanpy 1.11.5's neighbor code cannot read, so Scrublet failed. scanpy 1.12 requires Python 3.12, which the project fixes at 3.11.
+- **Fix:** pin `pynndescent=0.5.13` (returns the older `csr_matrix` type) and `umap-learn=0.5.12`. scipy stays at 1.17.1.
+- **Note:** the conda-forge build of scikit-misc reports version 0.0.0 to Python even though 0.5.3 is installed. Run metadata records what Python reports, so `scikit-misc: 0.0.0` in `summary.json` means 0.5.3.
+
+### D1.9 Step timings are not stable between runs
+
+Identical runs took 19.2 s and 43.5 s in total, mostly because Scrublet took 11.9 s in one run and 28.9 s in another. The laptop was doing other work at the same time. For the Phase 6 benchmark, timings should come from several runs on an otherwise idle machine.

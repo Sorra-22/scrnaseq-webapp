@@ -34,7 +34,7 @@ hvg:
 
 pca:
   n_comps: 50
-  scale: false               # see DECISIONS.md D1.x
+  scale: false               # see DECISIONS.md D1.6
   n_pcs_for_neighbors: 30    # PROVISIONAL, decided from the variance plot in Phase 1
   random_state: 0
 

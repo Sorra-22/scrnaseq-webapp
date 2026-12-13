@@ -22,7 +22,7 @@ qc:
   min_cells_per_gene: 20     # from the scverse best-practices QC chapter
 
 doublets:
-  expected_doublet_rate: 0.05  # scanpy default; PROVISIONAL, revisit in Phase 1
+  expected_doublet_rate: 0.05  # scanpy default; calls insensitive to it, see DECISIONS.md D1.4
   random_state: 0
 
 normalization:
@@ -34,8 +34,8 @@ hvg:
 
 pca:
   n_comps: 50
-  scale: false               # see DECISIONS.md D1.x
-  n_pcs_for_neighbors: 30    # PROVISIONAL, decided from the variance plot in Phase 1
+  scale: false               # see DECISIONS.md D1.6
+  n_pcs_for_neighbors: 30    # see DECISIONS.md D1.7
   random_state: 0
 
 neighbors:

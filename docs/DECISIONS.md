@@ -52,3 +52,20 @@ These are in the config so the schema is complete, but they will be decided from
 - **Why:** pinning what actually resolved and was tested is more honest than pinning versions chosen by hand. Exact versions are also written into each run's metadata (Phase 3).
 - **Alternative:** a pip `requirements.txt`. igraph and leidenalg have compiled parts that install more reliably from conda-forge.
 - **Note:** only top-level packages are pinned, so transitive dependencies can still drift. The Dockerfile (Phase 5) will be the fully frozen environment.
+
+### D0.7 Second dataset: E18 mouse brain
+
+- **Chosen:** 10x Genomics E18 mouse brain 10k (v3 chemistry), filtered matrix:
+  `https://cf.10xgenomics.com/samples/cell-exp/3.0.0/neuron_10k_v3/neuron_10k_v3_filtered_feature_bc_matrix.h5`
+  Config: `configs/e18brain.yaml`. CellTypist model: `Developing_Mouse_Brain.pkl` (described by CellTypist as cell types from the embryonic mouse brain between gastrulation and birth).
+- **Why:** it differs from PBMC 10k in species (mouse, mm10) and tissue, so running it tests the parts of the pipeline that must change per dataset: mito prefix (`mt-`), marker file and CellTypist model. That supports the claim that the workflow is reusable, not tuned to one dataset.
+- **Alternatives considered:**
+  - 10x PBMC 10k 3' v3.1 (2020), 11,485 cells before QC. Lowest risk, since markers and model are shared with PBMC 10k, but it only shows reproducibility within one tissue.
+  - 10x mouse heart 10k (v3), 7,713 cells before QC. Dropped: the margin above 5,000 cells after QC is small, and CellTypist has no mouse heart model for the cross-check.
+- **Evidence:** the file is 45,353,844 bytes with SHA-256 `51854fb88a8c56d74648f64dfe251c472d2034f1475d3c2e8b531f098eb249b1`. It contains 11,843 barcodes and 31,053 features, all "Gene Expression", genome mm10, 13 genes starting with `mt-`.
+- **Expected difficulty:** embryonic brain cells form a developmental continuum (progenitors to immature neurons to neurons). Expect lower silhouette scores and lower marker vs CellTypist agreement than PBMC, because some clusters will be intermediate states rather than discrete types.
+- **Not verified:** the 10x landing page (and its exact tissue description) could not be read by script (HTTP 429).
+
+### D0.8 Repo name
+
+- **Chosen:** `scrnaseq-webapp`, as suggested in CLAUDE.md. The local folder is renamed from `sc-rnaseq-prj` between sessions, because renaming the folder an active session runs in breaks that session.

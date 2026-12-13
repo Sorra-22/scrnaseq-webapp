@@ -1,6 +1,12 @@
 # Written by scripts/download_data.py. Do not edit by hand.
 # One entry per dataset: source URL, size in bytes, SHA-256, download time (UTC).
 datasets:
+  e18brain:
+    downloaded_at: '2026-12-13T21:39:24Z'
+    path: data/raw/e18brain/neuron_10k_v3_filtered_feature_bc_matrix.h5
+    sha256: 51854fb88a8c56d74648f64dfe251c472d2034f1475d3c2e8b531f098eb249b1
+    size_bytes: 45353844
+    url: https://cf.10xgenomics.com/samples/cell-exp/3.0.0/neuron_10k_v3/neuron_10k_v3_filtered_feature_bc_matrix.h5
   pbmc10k:
     downloaded_at: '2026-12-13T21:32:29Z'
     path: data/raw/pbmc10k/pbmc_10k_v3_filtered_feature_bc_matrix.h5

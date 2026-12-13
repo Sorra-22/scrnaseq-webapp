@@ -1,0 +1,40 @@
+cell_type	gene	in_panglaodb	panglaodb_cell_type	canonical_marker	sensitivity_human	specificity_human
+CD4 T	CD3D	True	T cells; T helper cells	1.0; nan	0.96; 0.00	0.057; 0.129
+CD4 T	CD3E	True	T cells	1.0	0.81	0.038
+CD4 T	IL7R	True	T cells	1.0	0.55	0.030
+CD4 T	CD4	True	T cells; T helper cells	1.0; 1.0	0.04; 0.00	0.017; 0.019
+CD8 T	CD3D	True	T cells	1.0	0.96	0.057
+CD8 T	CD3E	True	T cells	1.0	0.81	0.038
+CD8 T	CD8A	True	T cells; T cytotoxic cells	1.0; nan	0.17; 0.00	0.003; 0.016
+CD8 T	CD8B	True	T cells	nan	0.18	0.002
+NK	NKG7	True	NK cells	1.0	0.95	0.088
+NK	GNLY	True	NK cells	1.0	0.85	0.064
+NK	KLRD1	True	NK cells	1.0	0.59	0.026
+NK	KLRF1	True	NK cells	1.0	0.26	0.015
+B	MS4A1	True	B cells; B cells memory; B cells naive	1.0; 1.0; 1.0	0.48; 0.00; 1.00	0.011; 0.020; 0.016
+B	CD79A	True	B cells; B cells memory; B cells naive	1.0; 1.0; 1.0	0.98; 0.00; 0.93	0.025; 0.043; 0.039
+B	CD79B	True	B cells; B cells memory; B cells naive	1.0; 1.0; 1.0	0.92; 0.00; 1.00	0.026; 0.043; 0.038
+B	CD19	True	B cells; B cells memory; B cells naive	1.0; 1.0; 1.0	0.13; 0.00; 0.00	0.005; 0.008; 0.008
+Plasma	TNFRSF17	True	Plasma cells	1.0	0.78	0.001
+Plasma	IGHG1	True	Plasma cells	1.0	0.64	0.011
+Plasma	IGHA1	True	Plasma cells	1.0	0.86	0.061
+Plasma	IGHG3	True	Plasma cells	1.0	0.61	0.008
+CD14 Mono	CD14	True	Monocytes	1.0	0.27	0.025
+CD14 Mono	LYZ	True	Monocytes	nan	nan	nan
+CD14 Mono	S100A8	True	Monocytes	1.0	0.38	0.077
+CD14 Mono	S100A9	True	Monocytes	1.0	0.58	0.099
+CD14 Mono	VCAN	True	Monocytes	1.0	0.31	0.095
+CD16 Mono	FCGR3A	True	Monocytes	1.0	0.04	0.035
+CD16 Mono	MS4A7	True	Monocytes	nan	nan	nan
+CD16 Mono	CX3CR1	True	Monocytes	1.0	0.00	0.002
+CD16 Mono	LST1	True	Monocytes	nan	nan	nan
+cDC	FCER1A	True	Dendritic cells	1.0	0.20	0.010
+cDC	CD1C	True	Dendritic cells	1.0	0.10	0.001
+cDC	CLEC10A	True	Dendritic cells	1.0	0.24	0.001
+pDC	LILRA4	True	Plasmacytoid dendritic cells	1.0	1.00	0.002
+pDC	CLEC4C	True	Plasmacytoid dendritic cells	1.0	0.41	0.000
+pDC	PTCRA	True	Plasmacytoid dendritic cells	1.0	0.82	0.001
+Platelet	PPBP	True	Platelets	1.0	1.00	0.002
+Platelet	PF4	True	Megakaryocytes; Platelets	1.0; 1.0	0.00; 1.00	0.003; 0.002
+Platelet	GP9	True	Megakaryocytes; Platelets	1.0; 1.0	0.00; 0.50	0.001; 0.000
+Platelet	ITGA2B	True	Megakaryocytes; Platelets	1.0; 1.0	0.00; 0.50	0.004; 0.003

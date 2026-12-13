@@ -8,9 +8,10 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import yaml
 
-from scpipe import io, plotting, preprocess, qc
+from scpipe import annotate, cluster, io, plotting, preprocess, qc
 from scpipe.config import PipelineConfig
 
 
@@ -121,7 +122,86 @@ def run_pipeline(cfg: PipelineConfig, config_path: Path) -> dict:
             "UMAP coloured by known marker genes (log-normalized expression)",
         )
 
-    # 13 (partial). Write outputs
+    # 9. Leiden resolution sweep
+    with timer.step("cluster_sweep"):
+        sweep = cluster.resolution_sweep(adata, cfg)
+
+    # 11a. Curated-marker scores per cell (independent of clustering). Done before choosing a
+    # resolution so the sweep can report which known populations each resolution separates.
+    with timer.step("marker_scoring"):
+        spec = annotate.load_marker_file(cfg.annotation.marker_file)
+        used_markers = annotate.score_cell_types(adata, spec, cfg)
+    cell_types = list(spec["cell_types"])
+    types_found = []
+    for res in cfg.clustering.resolutions:
+        lab = annotate.assign_cluster_labels(
+            adata.obs, cell_types, cluster.res_key(res), cfg.annotation.unknown_score_threshold
+        )
+        found = sorted(set(lab["marker_label"]) - {annotate.UNKNOWN})
+        types_found.append(
+            {
+                "n_types_found": len(found),
+                "types_found": "; ".join(found),
+                "n_unknown_clusters": int((lab["marker_label"] == annotate.UNKNOWN).sum()),
+            }
+        )
+    sweep = pd.concat([sweep, pd.DataFrame(types_found)], axis=1)
+    chosen = cfg.clustering.chosen_resolution
+    sweep["chosen"] = sweep["resolution"] == chosen
+    sweep.to_csv(out / "clustering_sweep.csv", index=False)
+    figures["clustering_sweep"] = plotting.sweep_plot(sweep, chosen, fig_dir / "clustering_sweep.png", dpi)
+    print(sweep.drop(columns=["types_found"]).to_string(index=False))
+
+    annotation_summary: dict = {}
+    if chosen is None:
+        status = "awaiting_resolution_choice"
+        print("clustering.chosen_resolution is null: sweep written, stopping before annotation.")
+    else:
+        status = "completed"
+        cluster.set_chosen_clustering(adata, chosen)
+
+        # 10. Data-driven marker genes per cluster
+        with timer.step("rank_markers"):
+            markers = annotate.rank_markers(adata, cfg)
+        markers.to_csv(out / "markers.csv", index=False)
+
+        # 11b. Cluster labels from curated-marker scores
+        clusters = annotate.assign_cluster_labels(
+            adata.obs, cell_types, "cluster", cfg.annotation.unknown_score_threshold
+        )
+
+        # 12. CellTypist cross-check
+        with timer.step("celltypist"):
+            annotate.run_celltypist(adata, cfg)
+        table, annotation_summary = annotate.compare_annotations(adata, clusters)
+        table.to_csv(out / "annotations.csv", index=False)
+        conf = annotate.confusion(adata)
+        conf.to_csv(out / "confusion_marker_vs_celltypist.csv")
+        print(table.drop(columns=["second_score"]).round(3).to_string(index=False))
+        print(annotation_summary)
+
+        figures["umap_annotation"] = plotting.umap_panels(
+            adata,
+            ["cluster", "marker_label", "celltypist_label"],
+            fig_dir / "umap_annotation.png",
+            dpi,
+            f"Leiden resolution {chosen}: clusters, marker labels, CellTypist labels",
+            legend_loc="on data",
+        )
+        figures["umap_celltypist_fine"] = plotting.umap_panels(
+            adata,
+            ["celltypist_fine"],
+            fig_dir / "umap_celltypist_fine.png",
+            dpi,
+            f"CellTypist {cfg.celltypist.model} labels (majority voting)",
+        )
+        figures["marker_dotplot"] = plotting.marker_dotplot(
+            adata, used_markers, fig_dir / "marker_dotplot.png", dpi
+        )
+        figures["confusion"] = plotting.confusion_heatmap(conf, fig_dir / "confusion.png", dpi)
+        annotation_summary["used_marker_genes"] = used_markers
+
+    # 13. Write outputs
     with timer.step("write"):
         adata.write_h5ad(out / "adata.h5ad", compression="gzip")
 
@@ -135,7 +215,7 @@ def run_pipeline(cfg: PipelineConfig, config_path: Path) -> dict:
         "started_at": started.isoformat(timespec="seconds"),
         "finished_at": finished.isoformat(timespec="seconds"),
         "runtime_s": round((finished - started).total_seconds(), 1),
-        "status": "completed_steps_1_to_8",
+        "status": status,
         "package_versions": io.package_versions(),
         "step_timings_s": timer.timings,
         "qc": {
@@ -159,6 +239,11 @@ def run_pipeline(cfg: PipelineConfig, config_path: Path) -> dict:
             "n_pcs_for_neighbors": cfg.pca.n_pcs_for_neighbors,
             **pca_summary,
         },
+        "clustering": {
+            "chosen_resolution": chosen,
+            "sweep": sweep.to_dict(orient="records"),
+        },
+        "annotation": annotation_summary,
         "figures": figures,
         "h5ad_path": str(out / "adata.h5ad"),
     }

@@ -1,0 +1,60 @@
+# Curated marker genes for human PBMC cell types (pipeline step 11).
+#
+# Every gene below is checked against the PanglaoDB marker table by
+#   python scripts/verify_markers.py resources/markers/pbmc.yaml --species Hs
+# which writes resources/markers/pbmc.verification.tsv. A gene stays in this file only if
+# PanglaoDB lists it as a human marker of one of the PanglaoDB cell types named for that entry.
+#
+# Lists are kept short on purpose: a few well-known, highly specific genes per type. Long lists
+# dilute the score with genes that are also expressed in other cell types.
+#
+# PanglaoDB has a single "Monocytes" type. The split into CD14 (classical) and CD16
+# (non-classical) monocytes follows the standard definition by CD14 and FCGR3A (CD16)
+# expression; PanglaoDB verifies these genes as monocyte markers, not the subset assignment.
+# The same applies to CD4 vs CD8 T cells for the shared CD3 genes.
+
+source:
+  name: PanglaoDB marker table
+  citation: >-
+    Franzen O, Gan L-M, Bjorkegren JLM. PanglaoDB: a web server for exploration of mouse and
+    human single-cell RNA sequencing data. Database (Oxford). 2019;2019:baz046.
+    doi:10.1093/database/baz046. PMID 30951143.
+  file: PanglaoDB_markers_27_Mar_2020.tsv.gz
+  url: https://panglaodb.se/markers.html
+  sha256: 6779952ad40aa5a124de7bd0e18975c6630bd6006d6b3ef210a916caaa6b53c9
+
+cell_types:
+  CD4 T:
+    panglaodb_cell_types: [T helper cells, T cells]
+    genes: [CD3D, CD3E, IL7R, CD4]
+  CD8 T:
+    panglaodb_cell_types: [T cytotoxic cells, T cells]
+    genes: [CD3D, CD3E, CD8A, CD8B]
+  NK:
+    panglaodb_cell_types: [NK cells]
+    genes: [NKG7, GNLY, KLRD1, KLRF1]
+  B:
+    panglaodb_cell_types: [B cells, B cells naive, B cells memory]
+    genes: [MS4A1, CD79A, CD79B, CD19]
+  Plasma:
+    panglaodb_cell_types: [Plasma cells]
+    # MZB1 and JCHAIN are left out: PanglaoDB also lists both as pDC markers (sensitivity 0.95
+    # and 1.00), so they would score pDCs as plasma cells.
+    genes: [TNFRSF17, IGHG1, IGHA1, IGHG3]
+  CD14 Mono:
+    panglaodb_cell_types: [Monocytes]
+    genes: [CD14, LYZ, S100A8, S100A9, VCAN]
+  CD16 Mono:
+    panglaodb_cell_types: [Monocytes]
+    genes: [FCGR3A, MS4A7, CX3CR1, LST1]
+  cDC:
+    panglaodb_cell_types: [Dendritic cells]
+    genes: [FCER1A, CD1C, CLEC10A]
+  pDC:
+    panglaodb_cell_types: [Plasmacytoid dendritic cells]
+    # IL3RA (CD123) is the usual flow cytometry marker, but PanglaoDB reports sensitivity 0.00
+    # for it in scRNA-seq, so PTCRA is used instead.
+    genes: [LILRA4, CLEC4C, PTCRA]
+  Platelet:
+    panglaodb_cell_types: [Platelets, Megakaryocytes]
+    genes: [PPBP, PF4, GP9, ITGA2B]

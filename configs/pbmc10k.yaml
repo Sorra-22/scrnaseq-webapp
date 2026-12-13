@@ -51,7 +51,8 @@ clustering:
   stability_seeds: [0, 1, 2, 3, 4]
   silhouette_max_cells: 5000
   silhouette_random_state: 0
-  chosen_resolution: null    # PROVISIONAL, decided from the sweep in Phase 2
+  leiden_n_iterations: -1    # run to convergence; see DECISIONS.md
+  chosen_resolution: 0.4     # see DECISIONS.md D2.2
 
 markers:
   method: wilcoxon
@@ -60,6 +61,9 @@ markers:
 annotation:
   marker_file: resources/markers/pbmc.yaml
   unknown_score_threshold: 0.0  # PROVISIONAL, decided in Phase 2
+  score_ctrl_size: 50        # scanpy default: reference genes per marker gene
+  score_n_bins: 25           # scanpy default: expression bins for picking reference genes
+  score_random_state: 0
 
 celltypist:
   model: Immune_All_Low.pkl

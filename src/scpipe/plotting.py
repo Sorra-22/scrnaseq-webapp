@@ -119,8 +119,76 @@ def pca_variance(ratio: list[float], n_used: int, path: Path, dpi: int) -> str:
     return _save(fig, path, dpi)
 
 
-def umap_panels(adata: ad.AnnData, keys: list[str], path: Path, dpi: int, title: str) -> str:
+def umap_panels(
+    adata: ad.AnnData, keys: list[str], path: Path, dpi: int, title: str, legend_loc: str = "right margin"
+) -> str:
     keys = [k for k in keys if k in adata.obs.columns or k in adata.var_names]
-    fig = sc.pl.umap(adata, color=keys, ncols=4, show=False, return_fig=True, frameon=False, s=4)
+    fig = sc.pl.umap(
+        adata,
+        color=keys,
+        ncols=4,
+        show=False,
+        return_fig=True,
+        frameon=False,
+        s=4,
+        legend_loc=legend_loc,
+        legend_fontsize=7,
+        wspace=0.3,
+    )
     fig.suptitle(title, y=1.02)
+    return _save(fig, path, dpi)
+
+
+def sweep_plot(sweep, chosen: float | None, path: Path, dpi: int) -> str:
+    """Clusters, silhouette and seed-stability ARI across Leiden resolutions."""
+    fig, axes = plt.subplots(1, 4, figsize=(18, 4))
+    panels = [
+        ("n_clusters", "Number of clusters"),
+        ("silhouette", "Silhouette (PCA space)"),
+        ("stability_ari", "Seed stability (mean pairwise ARI)"),
+        ("n_types_found", "Known cell types separated"),
+    ]
+    for ax, (col, label) in zip(axes, panels, strict=True):
+        ax.plot(sweep["resolution"], sweep[col], "o-")
+        if col == "stability_ari":
+            ax.plot(sweep["resolution"], sweep["stability_ari_min"], "x:", c="grey", label="min pair")
+            ax.legend()
+        if chosen is not None:
+            ax.axvline(chosen, color="crimson", ls="--")
+        ax.set_xlabel("Leiden resolution")
+        ax.set_title(label)
+    fig.suptitle("Resolution sweep" + (f" (chosen: {chosen})" if chosen is not None else ""))
+    return _save(fig, path, dpi)
+
+
+def marker_dotplot(adata: ad.AnnData, markers: dict[str, list[str]], path: Path, dpi: int) -> str:
+    """Curated markers by cluster: dot size = fraction of cells expressing, colour = mean expr."""
+    dp = sc.pl.dotplot(adata, markers, groupby="cluster", standard_scale="var", show=False, return_fig=True)
+    dp.savefig(path, dpi=dpi, bbox_inches="tight")
+    plt.close("all")
+    return str(path)
+
+
+def confusion_heatmap(conf, path: Path, dpi: int) -> str:
+    frac = conf.div(conf.sum(axis=1), axis=0)
+    fig, ax = plt.subplots(figsize=(1 + 0.7 * conf.shape[1], 1 + 0.5 * conf.shape[0]))
+    im = ax.imshow(frac.to_numpy(), cmap="Blues", vmin=0, vmax=1)
+    ax.set_xticks(range(conf.shape[1]), conf.columns, rotation=45, ha="right")
+    ax.set_yticks(range(conf.shape[0]), conf.index)
+    for i in range(conf.shape[0]):
+        for j in range(conf.shape[1]):
+            if conf.iat[i, j]:
+                ax.text(
+                    j,
+                    i,
+                    conf.iat[i, j],
+                    ha="center",
+                    va="center",
+                    fontsize=7,
+                    color="white" if frac.iat[i, j] > 0.5 else "black",
+                )
+    ax.set_xlabel("CellTypist label (mapped to coarse)")
+    ax.set_ylabel("Marker-based label")
+    ax.set_title("Cells per label pair (colour = row fraction)")
+    fig.colorbar(im, label="fraction of marker-label cells")
     return _save(fig, path, dpi)

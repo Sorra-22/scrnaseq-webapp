@@ -80,6 +80,7 @@ class ClusteringConfig(_Strict):
     stability_seeds: list[int] = Field(min_length=2)
     silhouette_max_cells: int = Field(gt=1)
     silhouette_random_state: int = 0
+    leiden_n_iterations: int = Field(ge=-1)  # -1 = iterate until the partition stops improving
     chosen_resolution: float | None = None
 
     @field_validator("resolutions")
@@ -106,6 +107,9 @@ class MarkerConfig(_Strict):
 class AnnotationConfig(_Strict):
     marker_file: Path
     unknown_score_threshold: float
+    score_ctrl_size: int = Field(gt=0)
+    score_n_bins: int = Field(gt=0)
+    score_random_state: int = 0
 
 
 class CellTypistConfig(_Strict):

@@ -1,0 +1,77 @@
+# Maps CellTypist's fine labels to the coarse cell types used by the marker-based annotation,
+# so the two annotations can be compared (pipeline step 12).
+#
+# Rules used to build it (see docs/DECISIONS.md):
+# - A fine label maps to a coarse type only when the label name makes the lineage unambiguous.
+# - Labels with no coarse equivalent in our marker file stay unmapped and show up as "Unmapped".
+#   They are not forced into the nearest type, because that would inflate agreement.
+# - "Other T" collects T cell subsets that our marker lists cannot separate (MAIT, gamma-delta,
+#   NKT). The marker annotation never produces it, so these cells count as disagreements.
+# Fine label names are copied exactly from the model (celltypist.models.Model.load(...).cell_types).
+
+models:
+  Immune_All_Low.pkl:
+    model_version: "v2, dated 2022-07-16 in the model file"
+    map:
+      CD4 T:
+        - Tcm/Naive helper T cells
+        - Tem/Effector helper T cells
+        - Tem/Effector helper T cells PD1+
+        - Regulatory T cells
+        - Treg(diff)
+        - Follicular helper T cells
+        - Type 1 helper T cells
+        - Type 17 helper T cells
+        - Memory CD4+ cytotoxic T cells
+      CD8 T:
+        - Tcm/Naive cytotoxic T cells
+        - Tem/Temra cytotoxic T cells
+        - Tem/Trm cytotoxic T cells
+        - Trm cytotoxic T cells
+        - CD8a/a
+        - CD8a/b(entry)
+      Other T:
+        - MAIT cells
+        - gamma-delta T cells
+        - CRTAM+ gamma-delta T cells
+        - Cycling gamma-delta T cells
+        - NKT cells
+        - Cycling T cells
+      NK:
+        - NK cells
+        - CD16+ NK cells
+        - CD16- NK cells
+        - Transitional NK
+        - Cycling NK cells
+      B:
+        - B cells
+        - Naive B cells
+        - Memory B cells
+        - Age-associated B cells
+        - Transitional B cells
+        - Follicular B cells
+        - Germinal center B cells
+        - Proliferative germinal center B cells
+        - Cycling B cells
+      Plasma:
+        - Plasma cells
+        - Plasmablasts
+      CD14 Mono:
+        - Classical monocytes
+      CD16 Mono:
+        - Non-classical monocytes
+      cDC:
+        - DC
+        - DC1
+        - DC2
+        - DC3
+        - Migratory DCs
+        - Cycling DCs
+      pDC:
+        - pDC
+      Platelet:
+        - Megakaryocytes/platelets
+    # Deliberately unmapped (ambiguous lineage or not expected in blood), e.g.:
+    # Monocytes (does not say classical or non-classical), Cycling monocytes, Mono-mac,
+    # Transitional DC, pDC precursor, DC precursor, HSC/MPP and other progenitors,
+    # tissue macrophages, erythroid cells, granulocytes, ILCs, mast cells.

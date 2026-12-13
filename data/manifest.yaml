@@ -13,3 +13,10 @@ datasets:
     sha256: ebc5dedc938830e20f8e1aafb893b0a9e0bf88584f3ef2d00b232dd277a188af
     size_bytes: 37491093
     url: https://cf.10xgenomics.com/samples/cell-exp/3.0.0/pbmc_10k_v3/pbmc_10k_v3_filtered_feature_bc_matrix.h5
+external:
+  panglaodb_markers:
+    how_obtained: downloaded by hand in a browser (the site blocks scripted downloads)
+    path: data/external/PanglaoDB_markers_27_Mar_2020.tsv.gz
+    sha256: 6779952ad40aa5a124de7bd0e18975c6630bd6006d6b3ef210a916caaa6b53c9
+    size_bytes: 311558
+    source_page: https://panglaodb.se/markers.html

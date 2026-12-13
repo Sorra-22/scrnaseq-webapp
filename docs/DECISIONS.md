@@ -142,3 +142,47 @@ A cell can be flagged by more than one rule; 1,443 cells were flagged by at leas
 ### D1.9 Step timings are not stable between runs
 
 Identical runs took 19.2 s and 43.5 s in total, mostly because Scrublet took 11.9 s in one run and 28.9 s in another. The laptop was doing other work at the same time. For the Phase 6 benchmark, timings should come from several runs on an otherwise idle machine.
+
+## Phase 2: Clustering validation and annotation on PBMC 10k
+
+First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Numbers come from its `clustering_sweep.csv`, `annotations.csv`, `markers.csv` and `summary.json`. Entries marked PENDING REVIEW wait on the Phase 2 checkpoint.
+
+### D2.1 Marker lists: short, verified against PanglaoDB
+
+- **Chosen:** `resources/markers/pbmc.yaml`, 10 cell types with 3 to 5 genes each. Every gene is checked by `scripts/verify_markers.py` against the PanglaoDB marker table (Franzen et al. 2019, Database, doi:10.1093/database/baz046) for the named PanglaoDB cell type and human species. The check writes `resources/markers/pbmc.verification.tsv` with PanglaoDB's sensitivity and specificity for each gene, and fails if any gene is not listed. The PanglaoDB file (sha256 `6779952a...`) is recorded in `data/manifest.yaml`. It was downloaded by hand because the site blocks scripted downloads.
+- **Why short lists:** `score_genes` averages the marker genes. Genes that are also expressed in other cell types pull the scores of different types toward each other. A few specific genes give clearer separation.
+- **Changes made by the check:**
+  - Removed NCAM1 (NK) and CDKN1C (CD16 monocytes): not in PanglaoDB for those types.
+  - Removed MZB1 and JCHAIN from Plasma. PanglaoDB lists both as pDC markers too (sensitivity 0.95 and 1.00). With them in the list, the pDC cluster was labelled Plasma and no pDC cluster was found at any resolution. After removing them, the pDC cluster was found at every resolution from 0.2 to 1.2 and no cluster was labelled Plasma.
+  - Replaced IL3RA (CD123) in pDC with PTCRA. IL3RA is the standard flow cytometry pDC marker but PanglaoDB reports scRNA-seq sensitivity 0.00 for it.
+- **Limitation:** PanglaoDB has one "Monocytes" type. The CD14 vs CD16 monocyte split uses the standard classical/non-classical definition, so PanglaoDB verifies those genes as monocyte markers only.
+
+### D2.2 Leiden resolution sweep and the choice of 0.4 (PENDING REVIEW)
+
+| Resolution | Clusters | Silhouette | Stability ARI (mean, min pair) | Known types found |
+|---|---|---|---|---|
+| 0.2 | 10 | 0.422 | 0.999, 0.999 | 8 (no CD8 T) |
+| 0.4 | 13 | 0.322 | 0.858, 0.780 | 9 |
+| 0.6 | 15 | 0.253 | 0.876, 0.817 | 9 |
+| 0.8 | 16 | 0.251 | 0.851, 0.725 | 9 |
+| 1.0 | 19 | 0.226 | 0.788, 0.686 | 9 |
+| 1.2 | 20 | 0.188 | 0.796, 0.707 | 9 |
+
+- Silhouette falls steadily as resolution rises, as expected: finer clusters sit closer together in PCA space. Used alone it would pick 0.2, which merges CD8 T cells into other clusters.
+- 0.4 was chosen first as the lowest resolution where all 9 marker types are the best label of some cluster, with the highest silhouette among those and the same 13 clusters from all 5 seeds.
+- **Problem found in review:** "types found" only checks that each label appears somewhere, not that clusters are pure. Comparing with CellTypist showed that naive CD4 and naive CD8 T cells stay in one cluster at every resolution up to 1.0 (316 naive CD8 with 1,187 naive CD4 at 0.4). They separate only at 1.2 (a cluster of 306 naive CD8 and 23 naive CD4).
+- Leiden is run until the partition stops improving (`leiden_n_iterations: -1`) rather than for a fixed 2 iterations, so seed stability measures the data and not an unfinished optimisation.
+
+### D2.3 CellTypist label map
+
+- **Chosen:** `resources/celltypist_label_map.yaml` maps 47 of the 98 `Immune_All_Low.pkl` labels to the coarse marker types. Every label name was checked against the model's label list.
+- **Rule:** a fine label is mapped only when its name makes the coarse type clear. Ambiguous or non-blood labels (for example "Monocytes" without classical or non-classical, progenitors, tissue macrophages) stay "Unmapped". Forcing them into the nearest type would inflate agreement.
+- MAIT, gamma-delta and NKT cells map to "Other T", which the marker annotation cannot produce, so these count as disagreements.
+
+### D2.4 First annotation result at resolution 0.4
+
+10 of 13 clusters agree. Cell-level ARI between marker labels and mapped CellTypist labels: 0.737. 75.3% of cells get the same label from both. Three clusters were flagged:
+
+- **Cluster 2 (1,505 cells), marker label CD8 T, CellTypist CD4 T (79%).** Naive T cells (CCR7 in 71%, SELL in 81%; top Wilcoxon markers are ribosomal protein genes). CellTypist splits it into 1,187 naive CD4 and 316 naive CD8. CD4 mRNA is detected in only 26% of cells and CD8A in 20%, so the marker scores are close (CD8 T 0.48 vs CD4 T 0.42) and the cluster label is wrong for most cells.
+- **Cluster 3 (905 cells), marker label NK, CellTypist Other T (70%).** T cells (CD3E in 96%) with MAIT features (SLC4A10 34%, KLRB1 75%, GZMK 85%); CellTypist calls 631 of them MAIT cells and 260 effector or memory CD8 T. They express cytotoxic genes shared with NK cells (NKG7 99%, GNLY 47%), and the marker file has no type for innate-like T cells, so NK scores highest.
+- **Cluster 12 (26 cells), marker label cDC with a weak score (0.11), CellTypist Megakaryocyte precursor (100%, unmapped).** CD34 in 100% of cells, top markers CD34, PRSS57, SOX4, CDK6, CYTL1: circulating hematopoietic stem and progenitor cells. Median 18,907 counts and 4,028 genes, about 3 times the dataset median, consistent with larger progenitor cells. Doublet score median 0.10, below the 0.196 cutoff.

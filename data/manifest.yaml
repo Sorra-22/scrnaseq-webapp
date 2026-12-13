@@ -1,0 +1,9 @@
+# Written by scripts/download_data.py. Do not edit by hand.
+# One entry per dataset: source URL, size in bytes, SHA-256, download time (UTC).
+datasets:
+  pbmc10k:
+    downloaded_at: '2026-12-13T21:32:29Z'
+    path: data/raw/pbmc10k/pbmc_10k_v3_filtered_feature_bc_matrix.h5
+    sha256: ebc5dedc938830e20f8e1aafb893b0a9e0bf88584f3ef2d00b232dd277a188af
+    size_bytes: 37491093
+    url: https://cf.10xgenomics.com/samples/cell-exp/3.0.0/pbmc_10k_v3/pbmc_10k_v3_filtered_feature_bc_matrix.h5

@@ -1,0 +1,32 @@
+# Data: keep only the manifest
+data/*
+!data/manifest.yaml
+
+# Pipeline outputs (h5ad, figures, SQLite database)
+results/
+
+# Large analysis files anywhere
+*.h5ad
+*.h5
+*.loom
+*.mtx.gz
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# Environment and editors
+.env
+.venv/
+.DS_Store
+.vscode/
+.idea/
+
+# CellTypist model cache if redirected into the repo
+models/

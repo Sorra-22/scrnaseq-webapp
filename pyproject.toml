@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scpipe"
+version = "0.1.0"
+description = "Config-driven scRNA-seq pipeline (QC to annotation) with a SQLite results layer and a Streamlit explorer"
+requires-python = ">=3.11,<3.12"
+# Dependencies are managed by environment.yml (conda), not pip.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

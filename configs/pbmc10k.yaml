@@ -1,0 +1,70 @@
+# Pipeline config for 10x Genomics PBMC 10k v3.
+# Every analysis parameter lives here. Code reads it through src/scpipe/config.py.
+# Values marked PROVISIONAL are placeholders that get decided (and logged in
+# docs/DECISIONS.md) at the phase noted next to them.
+
+dataset:
+  id: pbmc10k
+  name: "10k PBMCs from a Healthy Donor (v3 chemistry)"
+  url: "https://cf.10xgenomics.com/samples/cell-exp/3.0.0/pbmc_10k_v3/pbmc_10k_v3_filtered_feature_bc_matrix.h5"
+  filename: pbmc_10k_v3_filtered_feature_bc_matrix.h5
+  species: human
+  tissue: pbmc
+
+qc:
+  mito_prefix: "MT-"
+  top_n_genes: 20            # "percent of counts in top 20 genes" metric
+  mad_log1p_total_counts: 5
+  mad_log1p_n_genes: 5
+  mad_pct_counts_top_genes: 5
+  mad_pct_mito: 3
+  pct_mito_ceiling: 8        # hard ceiling, from the scverse best-practices QC chapter
+  min_cells_per_gene: 20     # from the scverse best-practices QC chapter
+
+doublets:
+  expected_doublet_rate: 0.05  # scanpy default; PROVISIONAL, revisit in Phase 1
+  random_state: 0
+
+normalization:
+  target_sum: 10000          # CellTypist expects 1e4 + log1p
+
+hvg:
+  flavor: seurat_v3
+  n_top_genes: 2000
+
+pca:
+  n_comps: 50
+  n_pcs_for_neighbors: 30    # PROVISIONAL, decided from the variance plot in Phase 1
+  random_state: 0
+
+neighbors:
+  n_neighbors: 15            # scanpy default
+  random_state: 0
+
+umap:
+  min_dist: 0.5              # scanpy default
+  random_state: 0
+
+clustering:
+  resolutions: [0.2, 0.4, 0.6, 0.8, 1.0, 1.2]
+  stability_seeds: [0, 1, 2, 3, 4]
+  silhouette_max_cells: 5000
+  silhouette_random_state: 0
+  chosen_resolution: null    # PROVISIONAL, decided from the sweep in Phase 2
+
+markers:
+  method: wilcoxon
+  n_top: 25
+
+annotation:
+  marker_file: resources/markers/pbmc.yaml
+  unknown_score_threshold: 0.0  # PROVISIONAL, decided in Phase 2
+
+celltypist:
+  model: Immune_All_Low.pkl
+  majority_voting: true
+  label_map: resources/celltypist_label_map.yaml
+
+output:
+  results_dir: results
+  db_path: results/scpipe.db

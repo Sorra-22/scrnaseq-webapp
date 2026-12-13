@@ -1,0 +1,36 @@
+# Pinned to the versions mamba resolved on 2026-12-13 (macOS arm64).
+# Create with:  mamba env create -f environment.yml && conda activate scpipe
+name: scpipe
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11.18
+  # analysis
+  - scanpy=1.11.5
+  - anndata=0.12.19
+  - numpy=2.4.6
+  - scipy=1.17.1
+  - pandas=2.3.3
+  - h5py=3.16.0
+  - scikit-misc=0.5.3        # loess fit used by seurat_v3 HVG selection
+  - scikit-learn=1.7.2       # silhouette score, adjusted Rand index
+  - python-igraph=1.0.0
+  - leidenalg=0.12.0
+  - celltypist=1.7.1
+  # storage
+  - sqlalchemy=2.1.10
+  # app
+  - streamlit=1.68.0
+  - plotly=7.2.0
+  # config and CLI
+  - pyyaml=6.0.3
+  - pydantic=2.14.4
+  - typer=0.29.3
+  # quality
+  - pytest=9.2.0
+  - ruff=0.17.7
+  # the scpipe package itself, editable
+  - pip
+  - pip:
+      - -e .

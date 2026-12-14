@@ -363,7 +363,7 @@ Remaining disagreements, kept and documented:
   - Annotation (8): the highest mean score wins; Unknown only below the threshold; scoring recovers the planted types on synthetic data; paper-sourced marker genes need a known source; label-map duplicates are rejected; per-cluster and cell-level agreement.
   - App data layer (3): marker gene selection, agreement numbers, and the database connection really is read-only.
 - **Why synthetic:** the tests check logic, not biology. Planted answers make every expected value known in advance, and CI stays fast and offline.
-- **Two test expectations I had wrong at first, and what they taught:** 3 unscaled MADs is about 2 standard deviations, so on normal data the mito rule flags a few percent of cells by design; 5 unscaled MADs is about 3.4 standard deviations, so a stray normal cell can still be flagged in 200 cells. The assertions now state these facts.
+- **Two test expectations were wrong at first, and what they showed:** 3 unscaled MADs is about 2 standard deviations, so on normal data the mito rule flags a few percent of cells by design; 5 unscaled MADs is about 3.4 standard deviations, so a stray normal cell can still be flagged in 200 cells. The assertions now state these facts.
 - **Mismatch found and fixed:** D2.7 said a cluster is Unknown at or below the threshold; the code (and the spec) use strictly below. D2.7 was corrected and a test pins the behaviour.
 
 ### D5.2 CellTypist model downloaded if missing

@@ -140,7 +140,13 @@ def run_celltypist(adata: ad.AnnData, cfg: PipelineConfig) -> None:
     common prediction, which smooths out single-cell noise.
     """
     import celltypist
+    from celltypist import models
 
+    # CellTypist does not fetch a missing model by itself. Download it once into the CellTypist
+    # folder (~/.celltypist, or $CELLTYPIST_FOLDER) so a fresh environment (Docker) can run.
+    # (A file check, because models.get_all_models() downloads every model when the folder is empty.)
+    if not (Path(models.models_path) / cfg.celltypist.model).is_file():
+        models.download_models(model=[cfg.celltypist.model])
     pred = celltypist.annotate(
         adata, model=cfg.celltypist.model, majority_voting=cfg.celltypist.majority_voting
     )

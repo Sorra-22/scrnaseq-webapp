@@ -203,7 +203,7 @@ First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Run after t
 
 ### D2.7 Unknown score threshold: 0
 
-- **Chosen:** `annotation.unknown_score_threshold: 0`. A cluster is Unknown if even its best cell-type score is at or below 0.
+- **Chosen:** `annotation.unknown_score_threshold: 0`. A cluster is Unknown if even its best cell-type score is below 0 (a score of exactly 0 keeps its label, as the spec says "below"; pinned by `tests/test_annotate.py::test_unknown_only_below_threshold`).
 - **Why:** `score_genes` subtracts the mean expression of reference genes with matched overall expression, so 0 means "the markers are no higher than background". A cluster must show at least some marker enrichment to be labelled.
 - **Why not higher:** at resolution 1.2 the score size did not separate right from wrong labels. The wrong Treg label scored 0.373, while the correct HSPC and CD4 T labels scored 0.414 and 0.440. Errors came from which genes are in the lists (D2.8), not from weak scores. Any cutoff above 0 would be fitted to this dataset without evidence that it helps.
 - **Result:** no cluster was Unknown at any resolution.
@@ -350,3 +350,39 @@ Remaining disagreements, kept and documented:
 
 - Runs: `pbmc10k_20261213-231937_bd888be3` and `e18brain_20261213-232034_f04557eb`.
 - **Why re-run:** the database stores the config file's full text, and the stored text still had the comments from before the Phase 3 clean-up. The comments do not change the hash, and the re-runs reproduced `annotations.csv` and `clustering_sweep.csv` byte for byte. The two Phase 3 runs are marked `superseded`.
+
+## Phase 5: Tests, Docker, CI
+
+### D5.1 Tests use small synthetic data only
+
+- **Chosen:** 31 pytest tests in `tests/`, running in about 1.5 s. No test downloads data or reads the real datasets. `tests/conftest.py` builds a 300-cell AnnData with two planted cell types (5 marker genes each, high in one type and near zero in the other), 3 mitochondrial genes and 300 background genes.
+- **What is covered** (the four areas the spec names, plus the app's data layer):
+  - QC thresholds (6 tests): MAD is unscaled; planted bad cells are flagged; the mito rule is upper-only (D1.2); the hard ceiling takes over when the MAD bound is higher; a missing mito prefix is an error; cell and gene filtering end to end.
+  - Config validation (11): both shipped configs load; unknown keys, missing keys and out-of-range values are rejected; more neighbor PCs than computed PCs, a mito prefix that does not match the species, and a chosen resolution outside the sweep are rejected; the hash ignores comments and key order but changes with a parameter or with the marker file's contents (D3.7).
+  - Database writes (3): a full run writes the expected rows and JSON fields; a failure partway through `write_results` leaves no result rows (one transaction) and the run can still be marked failed; a sweep-only run has no marker rows.
+  - Annotation (8): the highest mean score wins; Unknown only below the threshold; scoring recovers the planted types on synthetic data; paper-sourced marker genes need a known source; label-map duplicates are rejected; per-cluster and cell-level agreement.
+  - App data layer (3): marker gene selection, agreement numbers, and the database connection really is read-only.
+- **Why synthetic:** the tests check logic, not biology. Planted answers make every expected value known in advance, and CI stays fast and offline.
+- **Two test expectations I had wrong at first, and what they taught:** 3 unscaled MADs is about 2 standard deviations, so on normal data the mito rule flags a few percent of cells by design; 5 unscaled MADs is about 3.4 standard deviations, so a stray normal cell can still be flagged in 200 cells. The assertions now state these facts.
+- **Mismatch found and fixed:** D2.7 said a cluster is Unknown at or below the threshold; the code (and the spec) use strictly below. D2.7 was corrected and a test pins the behaviour.
+
+### D5.2 CellTypist model downloaded if missing
+
+- **Problem:** CellTypist does not fetch a missing model by itself (it raises "No such file"). On this laptop the models were already present from Phase 0, so a fresh environment such as Docker would have failed at step 12.
+- **Fix:** `run_celltypist` downloads just the configured model if its file is absent. It checks the file directly, because `models.get_all_models()` downloads all 61 models when the folder is empty (found while testing this).
+- **Checked:** a fresh download of `Developing_Mouse_Brain.pkl` is byte-identical to the file used for the runs. SHA-256 of the models used: `Immune_All_Low.pkl` 290874d35dac039d4c9218c343fde4aac1077709b72a331ce7266f6828c36502, `Developing_Mouse_Brain.pkl` 52d94194410d6ffeb3cfb750dff1654a3b3d612154c5a1b095f1ec859caa20a6. The CellTypist server serves the latest version of a model, so a future model update could change results; these hashes identify the version used here.
+
+### D5.3 Docker image
+
+- **Chosen:** `Dockerfile` on `mambaorg/micromamba:2.10.0-ubuntu24.04`, installing the same `environment.yml` as local use. The pinned versions were resolved on macOS arm64; a dry-run solve for linux-64 and linux-aarch64 succeeded with every pin (glibc 2.39 assumed, as in Ubuntu 24.04). Data, results and CellTypist models are mounted at run time, not baked into the image, so the image holds no data.
+- **Commands:**
+  - Build: `docker build -t scpipe .`
+  - Download data: `docker run --rm -v "$PWD/data:/app/data" scpipe python scripts/download_data.py`
+  - Run the pipeline: `docker run --rm -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" -v scpipe-models:/app/.celltypist scpipe python -m scpipe run --config configs/pbmc10k.yaml`
+  - Run the app: `docker run --rm -p 8501:8501 -v "$PWD/results:/app/results" scpipe`, then open http://localhost:8501
+- **Status:** not built yet. Docker is not installed on this laptop.
+
+### D5.4 CI
+
+- **Chosen:** `.github/workflows/ci.yml` on every push and pull request: set up the pinned environment with `mamba-org/setup-micromamba` (cached), then `ruff check`, `ruff format --check` and `pytest`.
+- **Status:** not run yet. The repository has no GitHub remote.

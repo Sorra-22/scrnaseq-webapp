@@ -1,0 +1,10 @@
+.git
+.claude
+.ruff_cache
+.pytest_cache
+**/__pycache__
+data/raw
+data/external
+results
+*.h5ad
+*.h5

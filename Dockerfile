@@ -22,8 +22,11 @@ COPY --chown=$MAMBA_USER:$MAMBA_USER .streamlit ./.streamlit
 COPY --chown=$MAMBA_USER:$MAMBA_USER data/manifest.yaml ./data/manifest.yaml
 
 # CellTypist models are downloaded on first use into this folder (mount a volume to keep them).
+# The folder is created here, owned by the app user, so a new named volume mounted on it gets the
+# same owner (otherwise Docker creates it as root and the download fails).
 ENV CELLTYPIST_FOLDER=/app/.celltypist \
     MPLBACKEND=Agg
+RUN mkdir -p /app/.celltypist/data/models /app/results
 
 EXPOSE 8501
 # Default: the app. Override the command to run the pipeline (see D5.3).

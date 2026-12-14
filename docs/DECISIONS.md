@@ -380,9 +380,31 @@ Remaining disagreements, kept and documented:
   - Download data: `docker run --rm -v "$PWD/data:/app/data" scpipe python scripts/download_data.py`
   - Run the pipeline: `docker run --rm -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" -v scpipe-models:/app/.celltypist scpipe python -m scpipe run --config configs/pbmc10k.yaml`
   - Run the app: `docker run --rm -p 8501:8501 -v "$PWD/results:/app/results" scpipe`, then open http://localhost:8501
-- **Status:** not built yet. Docker is not installed on this laptop.
+- **Status (verified 2026-12-14, Docker 29.10.1, linux/arm64):** the image builds (2.96 GB). Inside the container all 31 tests pass and `ruff check` is clean; the pipeline ran end to end on both datasets (E18 70 s, PBMC 67 s wall clock), downloading each CellTypist model on first use (D5.2); the app served the laptop's results through a read-only mount with the same numbers as on the laptop.
+- **Fix found while verifying:** the first container run failed because Docker created the named model volume owned by root, and the container runs as a non-root user. The image now creates `/app/.celltypist` owned by that user, so a new volume inherits it.
+- **Tests are not copied into the image;** mount them to run: `docker run --rm -v "$PWD/tests:/app/tests:ro" scpipe pytest -q`.
 
 ### D5.4 CI
 
 - **Chosen:** `.github/workflows/ci.yml` on every push and pull request: set up the pinned environment with `mamba-org/setup-micromamba` (cached), then `ruff check`, `ruff format --check` and `pytest`.
 - **Status:** not run yet. The repository has no GitHub remote.
+
+### D5.5 Results across platforms: same steps, small differences after PCA
+
+The same config (same hash) was run on the laptop (macOS arm64) and in the container (Linux arm64), with the same package versions.
+
+| Step | E18 brain | PBMC 10k |
+|---|---|---|
+| QC thresholds, cells kept, doublets, genes kept | identical | identical |
+| HVG selection | identical | identical |
+| PCA | equal to about 1e-6 in variance ratios, at most 4e-4 in cell coordinates | same pattern |
+| Leiden clusters at the chosen resolution 1.2, ARI laptop vs container | 0.91 (24 clusters on both) | 0.72 (20 vs 21 clusters) |
+| Marker label, same for each cell | 98.1% | 98.5% |
+| CellTypist label, same for each cell | 100% | 97.1% |
+| Cell-level ARI, marker vs CellTypist | 0.828 laptop, 0.805 container | 0.914 laptop, 0.909 container |
+| Clusters where the labels agree | 19 of 24, both | 18 of 20 laptop, 19 of 21 container |
+
+- **Cause:** the math libraries differ between the two systems, so PCA differs in the last digits. The nearest-neighbor search and Leiden amplify such tiny differences into a few cells changing cluster. This is the same kind of variation the seed-stability measure captures: the laptop-vs-container ARI at 1.2 (0.91 and 0.72) is in the range of the seed-to-seed ARI on one machine (0.877 and 0.796).
+- **Where the differences land:** in E18 all 174 cells whose marker label differs move between Intermediate progenitor and Excitatory neuron, the developmental boundary already flagged in D3.8. No cell type appears or disappears.
+- **What "reproducible" means here:** on one platform, re-running gives byte-identical outputs (checked several times on the laptop, D3.7 and D4.5). Across platforms, every step up to PCA is identical and the conclusions hold, but cluster numbers and the last digits of the agreement scores can differ. The numbers in this repo and README come from the laptop runs.
+- **Not done:** forcing bit-identical results across platforms (for example by pinning the BLAS library build) was not attempted.

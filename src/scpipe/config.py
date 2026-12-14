@@ -160,10 +160,18 @@ class PipelineConfig(_Strict):
         """SHA-256 of the validated config in canonical JSON form.
 
         Hashing the parsed config (not the raw file) means comments and key order
-        do not change the hash, but any parameter change does.
+        do not change the hash, but any parameter change does. The contents of the
+        resource files the config points to (marker list, CellTypist label map) are
+        hashed too, so editing a marker list also gives a new run ID.
         """
-        canonical = json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+        payload = {"config": self.model_dump(mode="json"), "resources": self.resource_hashes()}
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(canonical.encode()).hexdigest()
+
+    def resource_hashes(self) -> dict[str, str]:
+        """SHA-256 of each resource file the run reads, keyed by its path."""
+        paths = [self.annotation.marker_file, self.celltypist.label_map]
+        return {str(p): hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths}
 
 
 def load_config(path: str | Path) -> PipelineConfig:

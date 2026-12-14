@@ -1,0 +1,77 @@
+# Curated marker genes for embryonic day 18 mouse cortex, hippocampus and subventricular zone
+# (pipeline step 11).
+#
+# Every gene below is checked against the PanglaoDB marker table by
+#   python scripts/verify_markers.py resources/markers/mouse_brain_e18.yaml --species Mm
+# which writes resources/markers/mouse_brain_e18.verification.tsv. A gene stays in this file only
+# if PanglaoDB lists it as a mouse marker of one of the PanglaoDB cell types named for that entry.
+#
+# Types follow the main lineages of the developing forebrain: radial glia (neural stem cells)
+# give rise to intermediate progenitors, which give rise to excitatory (glutamatergic) neurons;
+# inhibitory interneurons migrate in from the ventral forebrain; plus non-neural cells
+# (vasculature, microglia) and early oligodendrocyte precursors. Development is a continuum, so
+# cells between two stages will score for both.
+
+source:
+  name: PanglaoDB marker table
+  citation: >-
+    Franzen O, Gan L-M, Bjorkegren JLM. PanglaoDB: a web server for exploration of mouse and
+    human single-cell RNA sequencing data. Database (Oxford). 2019;2019:baz046.
+    doi:10.1093/database/baz046. PMID 30951143.
+  file: PanglaoDB_markers_27_Mar_2020.tsv.gz
+  url: https://panglaodb.se/markers.html
+  sha256: 6779952ad40aa5a124de7bd0e18975c6630bd6006d6b3ef210a916caaa6b53c9
+
+# Second source, used only where PanglaoDB has no suitable entry (see docs/DECISIONS.md D3.5).
+# Each gene taken from a paper is listed under paper_genes with where the statement appears.
+paper_sources:
+  loo2019:
+    citation: >-
+      Loo L, Simon JM, Xing L, McCoy ES, Niehaus JK, Guo J, Anton ES, Zylka MJ. Single-cell
+      transcriptomic analysis of mouse neocortical development. Nat Commun. 2019;10:134.
+      doi:10.1038/s41467-018-08079-9. PMID 30635555. PMC6329831.
+
+cell_types:
+  Radial glia:
+    panglaodb_cell_types: [Radial glia cells, Neural stem/precursor cells]
+    genes: [Pax6, Sox2, Hes5, Slc1a3]
+  Intermediate progenitor:
+    panglaodb_cell_types: [Neural stem/precursor cells, Neuroblasts]
+    genes: [Eomes, Neurog2, Neurod1]
+  Excitatory neuron:
+    panglaodb_cell_types: [Glutaminergic neurons, Pyramidal cells, Neurons]
+    # Slc17a6 (VGLUT2) is expressed earlier in development than Slc17a7 (VGLUT1).
+    genes: [Slc17a6, Slc17a7, Tbr1, Satb2]
+    # PanglaoDB lists Neurod6 only under Dopaminergic neurons, so it cannot be verified there.
+    paper_genes:
+      - gene: Neurod6
+        source: loo2019
+        evidence: >-
+          Results, first section, and Fig. 1d-e legend: Neurod6 is used as the broad marker of
+          excitatory neurons in E14.5 and P0 mouse cortex.
+  Inhibitory neuron:
+    panglaodb_cell_types: [GABAergic neurons, Interneurons]
+    genes: [Gad1, Gad2, Dlx1, Dlx2, Slc32a1]
+  Cajal-Retzius:
+    panglaodb_cell_types: [Cajal-Retzius cells]
+    # Calb2 was dropped: PanglaoDB also lists it for interneurons, neurons and five other types,
+    # and here it is detected in 39-60% of Neurod6+ excitatory clusters (D3.5).
+    genes: [Reln, Trp73, Lhx1, Lhx5]
+  OPC:
+    panglaodb_cell_types: [Oligodendrocyte progenitor cells]
+    genes: [Pdgfra, Olig2, Sox10]
+  Endothelial:
+    panglaodb_cell_types: [Endothelial cells, Endothelial cells (blood brain barrier)]
+    genes: [Cldn5, Pecam1, Flt1]
+  Pericyte:
+    panglaodb_cell_types: [Pericytes]
+    genes: [Pdgfrb, Rgs5, Vtn]
+  Microglia:
+    panglaodb_cell_types: [Microglia]
+    genes: [C1qb, Cx3cr1, P2ry12, Aif1]
+  Meningeal:
+    panglaodb_cell_types: [Meningeal cells]
+    genes: [Dcn, Ptgds, Foxc1, Lum]
+  Choroid plexus:
+    panglaodb_cell_types: [Choroid plexus cells]
+    genes: [Ttr, Clic6, Kl, Aqp1]

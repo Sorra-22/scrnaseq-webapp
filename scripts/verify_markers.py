@@ -10,6 +10,10 @@ The PanglaoDB file is downloaded by hand (the site blocks scripted downloads) to
 data/external/PanglaoDB_markers_27_Mar_2020.tsv.gz. Its SHA-256 is printed so it can be
 recorded in the marker file and data/manifest.yaml.
 
+A cell type may also list paper_genes: genes that PanglaoDB does not back, each tied to a
+named paper in paper_sources and to the place in that paper where the statement is made. These
+are reported in the TSV with their source and are not counted as failures.
+
 Usage:
     python scripts/verify_markers.py resources/markers/pbmc.yaml --species Hs
 Exit code 1 if any gene or cell type name cannot be verified.
@@ -94,7 +98,23 @@ def main() -> None:
                     spec_col: "; ".join(f"{v:.3f}" for v in hit[spec_col]) if ok else "",
                 }
             )
-    report = pd.DataFrame(rows)
+        # Genes taken from a named paper cannot be checked against PanglaoDB. They are listed with
+        # the paper and the location of the statement, which was read by hand.
+        for item in entry.get("paper_genes", []):
+            rows.append(
+                {
+                    "cell_type": name,
+                    "gene": item["gene"],
+                    "in_panglaodb": False,
+                    "panglaodb_cell_type": "",
+                    "canonical_marker": "",
+                    sens: "",
+                    spec_col: "",
+                    "paper_source": item["source"],
+                    "paper_evidence": item["evidence"],
+                }
+            )
+    report = pd.DataFrame(rows).fillna("")
     out = args.marker_file.with_suffix(".verification.tsv")
     report.to_csv(out, sep="\t", index=False)
     print(report.to_string(index=False))

@@ -45,9 +45,18 @@ def load_marker_file(path: Path) -> dict:
     spec = yaml.safe_load(Path(path).read_text())
     if "source" not in spec or "cell_types" not in spec:
         raise ValueError(f"{path}: needs 'source' and 'cell_types'")
+    papers = spec.get("paper_sources", {})
     for name, entry in spec["cell_types"].items():
         if not entry.get("genes"):
             raise ValueError(f"{path}: cell type {name!r} has no genes")
+        # Genes that PanglaoDB cannot back may be added from a named paper. Each one must name
+        # a key in paper_sources and say where in the paper the statement is.
+        for item in entry.get("paper_genes", []):
+            if item.get("source") not in papers or not item.get("evidence"):
+                gene = item.get("gene")
+                raise ValueError(f"{path}: {name!r} paper gene {gene!r} needs a known source and evidence")
+            if item["gene"] not in entry["genes"]:
+                entry["genes"].append(item["gene"])
     return spec
 
 

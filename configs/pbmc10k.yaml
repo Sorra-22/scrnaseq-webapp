@@ -1,7 +1,6 @@
 # Pipeline config for 10x Genomics PBMC 10k v3.
 # Every analysis parameter lives here. Code reads it through src/scpipe/config.py.
-# Values marked PROVISIONAL are placeholders that get decided (and logged in
-# docs/DECISIONS.md) at the phase noted next to them.
+# Comments point to the docs/DECISIONS.md entry behind each choice.
 
 dataset:
   id: pbmc10k

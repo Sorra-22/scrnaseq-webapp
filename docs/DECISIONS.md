@@ -239,3 +239,82 @@ Remaining disagreements, kept and documented rather than fixed:
 - **Cluster 19 (16 cells): marker label Innate-like T, CellTypist ILC3 (unmapped).** Innate lymphoid cells (CD3E in 6%, KLRB1 94%). There is no ILC marker type.
 - **Cluster 16 (61 cells): Platelet, agrees.** 21 cells are called naive CD4 T by CellTypist; all cells express PPBP and PF4. Most likely platelets attached to T cells.
 - **Cluster 10 (385 cells): CD8 T, agrees at 67%.** The rest are MAIT cells (127, CellTypist). Effector CD8 T and MAIT cells are transcriptionally close and form one cluster at this resolution.
+
+## Phase 3: Database layer and second dataset (E18 mouse brain)
+
+Final runs: `pbmc10k_20261213-222229_bd888be3` and `e18brain_20261213-222324_f04557eb`. Earlier runs stay in the database with status `superseded`.
+
+### D3.1 Database design
+
+- **Chosen:** SQLite at `results/scpipe.db` through SQLAlchemy 2.x models in `src/scpipe/db.py`. Six tables, with columns exactly as in the project spec: `runs`, `step_timings`, `qc_summary`, `clustering`, `markers`, `annotations`. Every table except `runs` refers to a run through `run_id`.
+- **When rows are written:** a `runs` row is inserted with status `running` before any analysis starts. All result rows are written in one transaction at the end, and the run is then marked `completed` with its finish time, runtime and h5ad path. If any step raises an error, the run is marked `failed` and the error is re-raised. So a crash never leaves half a run's results in the database, and failed attempts stay visible.
+- **Why SQLite:** one file, no server, ships with Python, and it can be copied into `app_data/` for deployment (Phase 6). The data are small (a few thousand rows per run).
+- **Alternative considered:** reading the per-run CSV and JSON files directly in the app. That works for one run but makes "list all runs" or "compare runs" a matter of walking directories and parsing files. A table with a key per run answers those with one query.
+- **Superseded runs:** older runs are kept and marked `superseded` rather than deleted, so the history of the choices below stays inspectable.
+
+### D3.2 E18 mitochondrial ceiling: 15%, the 3-MAD bound is the active limit
+
+- **Chosen:** `pct_mito_ceiling: 15`, same as PBMC. For E18 the 3-MAD upper bound is 10.96% mito, which is below 15%, so the MAD bound decides which cells are removed (1,988 cells).
+- **What the exploration showed** (`results/explorations/e18brain_mito/`, `scripts/explore_mito_ceiling.py`): an 8% ceiling would keep 8,038 cells, 10% would keep 9,111, and any ceiling from 12% up keeps 9,443 (the MAD bound takes over). Cells with more mito RNA do have fewer counts (median 7,672 counts at 5 to 8% mito, 4,914 at 8 to 10%, 3,975 at 10 to 12%), which is the expected sign of stressed or damaged cells. No exploration cluster had a median mito above 6.6% (17 clusters, `mito_by_explore_cluster.csv`), so mito is not concentrated in one cell type.
+- **Why not 8%:** it would remove 1,405 more cells than the MAD rule, and the MAD rule already removes the high-mito tail that is defined by this dataset's own spread.
+- **Why keep a ceiling at all:** it is a safety net for a dataset where the MAD bound would be very high. Keeping the same value as PBMC keeps the two configs comparable.
+
+### D3.3 E18 doublet rate and number of PCs: kept at the PBMC values
+
+- **Doublet rate 0.05:** rates of 0.076 and 0.10 called 273 cells, overlapping the 253 cells called at 0.05 with Jaccard 0.93. Rate 0.03 called only 1 cell, because the automatic threshold jumped to 0.497. The threshold at 0.05 (0.240) sits at the dip before a shoulder of high-scoring cells (`figures/scrublet_scores.png`). 253 doublets is 2.7% of QC-passing cells.
+- **Limitation:** the simulated doublet scores have a large low-score mode. Doublets made of two similar cells (for example two neighbouring stages of the same lineage) score low, and Scrublet will miss them. That limitation is the same for any expected rate.
+- **30 PCs:** 30 PCs explain 44.9% of the variance (10 PCs: 35.3%, 50 PCs: 48.8%); by PC 26 to 35 each PC adds 0.2 to 0.3%. Leiden at resolution 0.5 gave 15 to 18 clusters for 10 to 50 PCs, with pairwise ARI 0.63 to 0.78 and no trend with PC count. This dataset is a developmental continuum, and the seed-to-seed ARI at low resolution is in the same range (0.70 to 0.73 at 0.2 and 0.4, D3.4), so these differences reflect where Leiden cuts a continuum, not a PC choice that is clearly better.
+- **Evidence:** `results/explorations/e18brain_phase1_params/`, made by `scripts/explore_phase1_params.py --config configs/e18brain.yaml`.
+
+### D3.4 E18 resolution: 1.2
+
+| Resolution | Clusters | Silhouette | Stability ARI (mean over 5 seeds) |
+|---|---|---|---|
+| 0.2 | 11 | 0.187 | 0.733 |
+| 0.4 | 15 | 0.190 | 0.699 |
+| 0.6 | 18 | 0.183 | 0.853 |
+| 0.8 | 20 | 0.181 | 0.860 |
+| 1.0 | 23 | 0.187 | 0.848 |
+| 1.2 | 24 | 0.175 | 0.877 |
+
+- **Chosen:** 1.2.
+- **Why:** silhouette is flat across the whole sweep (0.175 to 0.190), so unlike PBMC it gives no reason to prefer coarse clusters. In a continuum of differentiating cells there are no well-separated groups for silhouette to reward. Stability is highest at 1.2 (0.877, every seed gave 24 clusters). The low-resolution partitions are the least stable (0.70 to 0.73), because Leiden can cut a continuous trajectory in several nearly equal ways.
+- **Known populations:** the same 7 marker types are found at every resolution (Radial glia, Intermediate progenitor, Excitatory neuron, Inhibitory neuron, Cajal-Retzius, Pericyte, Microglia). Higher resolution does not invent new types; it splits the large neuron and progenitor groups into stages and subtypes, which CellTypist also distinguishes.
+- **Alternative:** 0.6 to 0.8 (18 to 20 clusters, stability 0.85 to 0.86) would also be defensible.
+- **Evidence:** `results/<run>/clustering_sweep.csv` and `figures/clustering_sweep.png`, and the `clustering` table.
+
+### D3.5 E18 marker list: PanglaoDB, plus one gene from a named paper
+
+- **Base:** 11 types, every gene verified against PanglaoDB for mouse by `scripts/verify_markers.py` (`resources/markers/mouse_brain_e18.verification.tsv`). Seven genes from my first draft failed verification and were replaced before any run (Fabp7, Vim, Neurod6, C1qa, Col1a1, Kcnj13, Folr1).
+- **Problem 1, weak excitatory scores:** the PanglaoDB excitatory genes are poorly detected at E18. Slc17a6 and Slc17a7 (VGLUT2 and VGLUT1) are detected in only 2 to 44% of cells in each excitatory cluster, while Neurod6 and Neurod2 are detected in more than 90% of them. PanglaoDB has no Neurod2 entry and lists Neurod6 only under dopaminergic neurons.
+- **Fix 1:** Neurod6 added under `paper_genes`, citing Loo et al. 2019 (Nat Commun 10:134, doi:10.1038/s41467-018-08079-9). In that study of E14.5 and P0 mouse cortex, Neurod6 is the broad marker the authors use for excitatory neurons (Results, first section, and Fig. 1d-e). The full text was read to confirm this. Neurod2 is not named as a marker there, so it was not added. The verifier lists paper genes with their source and evidence instead of checking them against PanglaoDB.
+- **Effect of fix 1 alone:** no label changed (cell-level ARI stayed 0.708, run `e18brain_20261213-221922_0912ef02`). The excitatory scores remained low because the other four genes in the list still pull the mean down.
+- **Problem 2, cluster 4 called Cajal-Retzius:** cluster 4 (505 cells) is excitatory neurons (Neurod6 100%, Bcl11b 80%) but had a higher Cajal-Retzius score (0.090) than excitatory score (0.037). The cause was Calb2, detected in 39% of the cluster. It had almost no Reln (2%) and no Lhx1 (0%).
+- **Fix 2:** Calb2 replaced by Trp73 and Lhx5 in the Cajal-Retzius list (now Reln, Trp73, Lhx1, Lhx5). Both are PanglaoDB Cajal-Retzius markers. PanglaoDB itself lists Calb2 under seven other cell types (including interneurons and neurons), and here it is detected in 39 to 60% of Neurod6-positive clusters 4 and 20. Trp73 is detected only in the real Cajal-Retzius cluster (22: 93%; at most 0.4% in every other cluster). Loo et al. name Reln, Trp73, Lhx1 and Lhx5 as canonical Cajal-Retzius markers, so the new list agrees with the paper as well.
+- **Effect of fix 2:** cluster 4 became Excitatory neuron, agreeing with CellTypist. Cell-level ARI rose from 0.708 to 0.828, and clusters in agreement from 18 to 19 of 24. No other cluster changed label.
+- **Guard against tuning to CellTypist:** each change has a reason that does not depend on the agreement number (gene detection in this dataset plus a cited source), and each was judged on the whole table, as in D2.9.
+- **Types never found:** Endothelial, OPC, Meningeal and Choroid plexus are never the top type of any cluster. Lum, Ttr, Clic6 and Kl are removed by gene filtering (detected in fewer than 20 cells), which suggests that choroid plexus and meningeal cells are almost absent from this dissection. Endothelial cells are merged with pericytes (D3.8).
+
+### D3.6 E18 Unknown threshold: 0, same as PBMC
+
+- **Why:** the reasoning of D2.7 holds here too. The weakest correct labels are excitatory clusters with scores of 0.022 to 0.050 (clusters 7, 4, 12), which CellTypist confirms at 100%. Any threshold above about 0.02 would make correct clusters Unknown. At the chosen resolution no cluster is Unknown.
+
+### D3.7 Run IDs now cover the marker and label-map files
+
+- **Problem found:** the run ID's config hash covered only the config parameters. Editing a marker file gave a new result under the same hash (three E18 runs ended in `0912ef02` with different marker lists).
+- **Fix:** `config_hash()` now hashes the config together with the SHA-256 of the marker file and the CellTypist label map. Each file's SHA-256 is also written to `summary.json` under `resource_sha256`. Any change to an input now gives a new run ID.
+- **Side effect:** PBMC's hash changed from `95d23ac9` to `bd888be3` with no change in parameters. The re-run reproduced `annotations.csv` byte for byte (compared with `cmp`), so D2.10's numbers stand under the new run ID.
+
+### D3.8 Final annotation result for E18 mouse brain (resolution 1.2)
+
+Run `e18brain_20261213-222324_f04557eb`. 9,190 cells after QC and doublet removal (11,843 raw), 15,107 genes. 19 of 24 clusters agree. Cell-level ARI between marker labels and mapped CellTypist labels: 0.828. 83.0% of cells get the same label from both.
+
+The model is `Developing_Mouse_Brain.pkl`. Its 174 labels are finer than the 11 marker types; 80 are mapped (`resources/celltypist_label_map.yaml`).
+
+Remaining disagreements, kept and documented:
+
+- **Clusters 6 (459 cells) and 18 (230 cells): marker label Radial glia, CellTypist mostly "Glioblast: Forebrain" (63% and 97%), which is unmapped.** These are astrocyte-lineage progenitors: Sox2 91 to 97%, Aldh1l1 47 to 60%, Gfap 16 to 24%. Cluster 18 is cycling (Mki67 96%). Glioblasts come from radial glia, so the marker label is not wrong, only coarser. The glioblast labels were left unmapped on purpose. Mapping them to Radial glia would turn two disagreements into agreements by redefinition alone, and the marker file has no astrocyte-precursor type to map them to.
+- **Cluster 14 (297 cells): marker label Radial glia, CellTypist split between GABAergic neuroblast (153) and glioblast (140).** Cycling ventral progenitors: Ascl1 72%, Dlx2 61%, Olig2 49%, Mki67 69%. The Radial glia score beats Inhibitory neuron by only 0.006. These cells sit between progenitor and interneuron, and both tools see that.
+- **Cluster 15 (272 cells): marker label Radial glia, CellTypist split between glutamatergic neuron (144) and glioblast (126).** Most likely low-quality cells: median 1,179 counts and 880 genes, against 7,597 and 2,968 for the whole dataset. Their mito percentage is normal (4.7%), so the mito filter did not catch them; they passed the 5-MAD lower bounds on counts (518) and genes (534). Their top-ranked genes are Gm42418, Malat1 and Son rather than cell-type genes. The cluster is kept, flagged here, and not removed: removing it would mean adding a QC rule after seeing the clusters.
+- **Cluster 20 (171 cells): marker label Intermediate progenitor, CellTypist glutamatergic neuron (65%).** Newborn neurons at the transition: Eomes 49%, Neurod6 82%. A boundary call between two adjacent stages.
+- **Cluster 21 (133 cells): Pericyte, agrees at 51%.** CellTypist calls 68 cells pericytes and 65 endothelial. Cldn5 51% and Pecam1 42% alongside Pdgfrb 51% and Rgs5 56%: the two vascular types are merged into one cluster at this resolution because there are few of each.

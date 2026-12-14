@@ -83,3 +83,101 @@ models:
     # Monocytes (does not say classical or non-classical), Cycling monocytes, Mono-mac,
     # Transitional DC, pDC precursor, DC precursor, Cycling T cells, thymic progenitors,
     # tissue macrophages, erythroid cells, granulocytes, ILCs, mast cells.
+  Developing_Mouse_Brain.pkl:
+    model_version: "v1, dated 2022-01-25 in the model file"
+    map:
+      Radial glia:
+        - "Radial glia: Anteromedial cerebral pole"
+        - "Radial glia: Bergmann glia"
+        - "Radial glia: Cortical hem"
+        - "Radial glia: Diencephalic roof plate"
+        - "Radial glia: Diencephalon"
+        - "Radial glia: Dorsal diencephalon"
+        - "Radial glia: Dorsal forebrain"
+        - "Radial glia: Dorsal hindbrain"
+        - "Radial glia: Dorsal hindbrain and spinal cord"
+        - "Radial glia: Dorsal midbrain"
+        - "Radial glia: Forebrain"
+        - "Radial glia: Fourth-ventricle roof plate"
+        - "Radial glia: Hindbrain"
+        - "Radial glia: Hindbrain floor plate"
+        - "Radial glia: Hindbrain roof plate"
+        - "Radial glia: Hypothalamic floor-plate like"
+        - "Radial glia: Hypothalamus"
+        - "Radial glia: Late isthmic organizer"
+        - "Radial glia: Midbrain"
+        - "Radial glia: Midbrain basal plate"
+        - "Radial glia: Midbrain floor plate"
+        - "Radial glia: Midbrain-hindbrain boundary"
+        - "Radial glia: Mixed region"
+        - "Radial glia: Roof plate"
+        - "Radial glia: Spinal cord"
+        - "Radial glia: Undefined"
+        - "Radial glia: Ventral hindbrain"
+        - "Radial glia: Ventral midbrain"
+        - "Radial glia: Zona limitans intrathalamica"
+      Intermediate progenitor:
+        - "Neuroblast: Neuronal intermediate progenitor"
+      Excitatory neuron:
+        - "Neuroblast: Forebrain glutamatergic"
+        - "Neuroblast: Hindbrain glutamatergic"
+        - "Neuroblast: Midbrain glutamatergic"
+        - "Neuroblast: Mixed region glutamatergic"
+        - "Neuroblast: Spinal cord glutamatergic"
+        - "Neuroblast: Thalamus glutamatergic"
+        - "Neuron: Cerebellum glutamatergic"
+        - "Neuron: Cortical or hippocampal glutamatergic"
+        - "Neuron: Diencephalon glutamatergic"
+        - "Neuron: Dorsal midbrain glutamatergic"
+        - "Neuron: Epithalamus glutamatergic"
+        - "Neuron: Forebrain glutamatergic"
+        - "Neuron: Hindbrain glutamatergic"
+        - "Neuron: Hypothalamus glutamatergic"
+        - "Neuron: Midbrain glutamatergic"
+        - "Neuron: Mixed region glutamatergic"
+        - "Neuron: Posterior hindbrain glutamatergic"
+        - "Neuron: Spinal cord glutamatergic"
+      Inhibitory neuron:
+        - "Neuroblast: Forebrain GABAergic"
+        - "Neuroblast: Hindbrain GABAergic"
+        - "Neuroblast: Hindbrain glycinergic"
+        - "Neuroblast: Midbrain GABAergic"
+        - "Neuron: Cerebellum GABAergic"
+        - "Neuron: Forebrain GABAergic"
+        - "Neuron: Hindbrain GABAergic"
+        - "Neuron: Hindbrain glycinergic"
+        - "Neuron: Midbrain GABAergic"
+        - "Neuron: Midbrain-hindbrain GABAergic"
+        - "Neuron: Mixed region GABAergic"
+        - "Neuron: Spinal cord glycinergic"
+      Cajal-Retzius:
+        - "Neuroblast: Cajal-Retzius"
+        - "Neuron: Cajal-Retzius"
+      OPC:
+        - "Oligodendrocyte: Oligodendrocyte precursor cell"
+        - "Oligodendrocyte: Committed oligodendrocyte precursor"
+        - "Glioblast: PreOPC"
+      Endothelial:
+        - "Vascular: Endothelial"
+        - "Vascular: Angioblast"
+      Pericyte:
+        - "Vascular: Pericyte"
+      Microglia:
+        - "Immune: Non-cycling microglia"
+        - "Immune: Cycling microglia"
+        - "Immune: Axon tract-associated microglia"
+      Meningeal:
+        - "Fibroblast: Arachnoid"
+        - "Fibroblast: Arachnoid barrier cells"
+        - "Fibroblast: Dura"
+        - "Fibroblast: Intermediate meninges 1"
+        - "Fibroblast: Intermediate meninges 2"
+        - "Fibroblast: Pia 1"
+        - "Fibroblast: Pia 2"
+        - "Fibroblast: Pia 3"
+      Choroid plexus:
+        - "Choroid plexus: Choroid plexus"
+    # Deliberately unmapped: Glioblast (astrocyte-lineage precursors, no marker type), neurons and
+    # neuroblasts without a named transmitter, perivascular macrophages, vascular smooth muscle,
+    # ependymal and roof/early choroid plexus radial glia, and labels from outside the forebrain
+    # that are not covered by the patterns above (e.g. gastrulation, ectoderm, blood).

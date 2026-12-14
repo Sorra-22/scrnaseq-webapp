@@ -1,0 +1,43 @@
+cell_type	gene	in_panglaodb	panglaodb_cell_type	canonical_marker	sensitivity_mouse	specificity_mouse	paper_source	paper_evidence
+Radial glia	Pax6	True	Radial glia cells	1.0	0.75	0.059		
+Radial glia	Sox2	True	Neural stem/precursor cells	1.0	0.00	0.000		
+Radial glia	Hes5	True	Neural stem/precursor cells; Radial glia cells	1.0; 1.0	0.22; 1.00	0.042; 0.042		
+Radial glia	Slc1a3	True	Neural stem/precursor cells; Radial glia cells	1.0; 1.0	0.00; 0.00	0.000; 0.000		
+Intermediate progenitor	Eomes	True	Neural stem/precursor cells; Neuroblasts	1.0; 1.0	0.00; 0.00	0.026; 0.026		
+Intermediate progenitor	Neurog2	True	Neural stem/precursor cells; Neuroblasts	nan; 1.0	0.07; 0.00	0.020; 0.020		
+Intermediate progenitor	Neurod1	True	Neural stem/precursor cells; Neuroblasts	1.0; 1.0	0.07; 0.00	0.043; 0.043		
+Excitatory neuron	Slc17a6	True	Glutaminergic neurons; Neurons	1.0; 1.0	0.00; 0.00	0.000; 0.000		
+Excitatory neuron	Slc17a7	True	Glutaminergic neurons; Neurons	1.0; 1.0	0.00; 0.00	0.000; 0.000		
+Excitatory neuron	Tbr1	True	Pyramidal cells	nan	0.00	0.000		
+Excitatory neuron	Satb2	True	Pyramidal cells	1.0	0.00	0.000		
+Excitatory neuron	Neurod6	False					loo2019	Results, first section, and Fig. 1d-e legend: Neurod6 is used as the broad marker of excitatory neurons in E14.5 and P0 mouse cortex.
+Inhibitory neuron	Gad1	True	GABAergic neurons; Interneurons	1.0; 1.0	1.00; 0.16	0.037; 0.036		
+Inhibitory neuron	Gad2	True	GABAergic neurons	1.0	1.00	0.086		
+Inhibitory neuron	Dlx1	True	GABAergic neurons; Interneurons	1.0; 1.0	0.38; 0.05	0.045; 0.045		
+Inhibitory neuron	Dlx2	True	Interneurons	1.0	0.00	0.038		
+Inhibitory neuron	Slc32a1	True	GABAergic neurons	1.0	0.00	0.000		
+Cajal-Retzius	Reln	True	Cajal-Retzius cells	1.0	0.00	0.000		
+Cajal-Retzius	Trp73	True	Cajal-Retzius cells	1.0	nan	nan		
+Cajal-Retzius	Lhx1	True	Cajal-Retzius cells	nan	0.75	0.004		
+Cajal-Retzius	Lhx5	True	Cajal-Retzius cells	nan	0.85	0.002		
+OPC	Pdgfra	True	Oligodendrocyte progenitor cells	1.0	0.85	0.033		
+OPC	Olig2	True	Oligodendrocyte progenitor cells	1.0	0.94	0.037		
+OPC	Sox10	True	Oligodendrocyte progenitor cells	1.0	nan	nan		
+Endothelial	Cldn5	True	Endothelial cells	1.0	0.88	0.013		
+Endothelial	Pecam1	True	Endothelial cells	1.0	0.91	0.009		
+Endothelial	Flt1	True	Endothelial cells	1.0	0.89	0.011		
+Pericyte	Pdgfrb	True	Pericytes	1.0	0.97	0.019		
+Pericyte	Rgs5	True	Pericytes	1.0	nan	nan		
+Pericyte	Vtn	True	Pericytes	1.0	0.00	0.000		
+Microglia	C1qb	True	Microglia	1.0	1.00	0.057		
+Microglia	Cx3cr1	True	Microglia	1.0	0.99	0.021		
+Microglia	P2ry12	True	Microglia	1.0	0.97	0.005		
+Microglia	Aif1	True	Microglia	1.0	0.93	0.052		
+Meningeal	Dcn	True	Meningeal cells	1.0	0.85	0.081		
+Meningeal	Ptgds	True	Meningeal cells	1.0	1.00	0.054		
+Meningeal	Foxc1	True	Meningeal cells	1.0	0.46	0.017		
+Meningeal	Lum	True	Meningeal cells	1.0	0.15	0.043		
+Choroid plexus	Ttr	True	Choroid plexus cells	1.0	0.00	0.000		
+Choroid plexus	Clic6	True	Choroid plexus cells	1.0	1.00	0.008		
+Choroid plexus	Kl	True	Choroid plexus cells	1.0	0.96	0.003		
+Choroid plexus	Aqp1	True	Choroid plexus cells	1.0	0.87	0.041		

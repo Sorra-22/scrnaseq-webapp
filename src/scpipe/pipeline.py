@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from scpipe import annotate, cluster, io, plotting, preprocess, qc
+from scpipe import annotate, cluster, db, io, plotting, preprocess, qc
 from scpipe.config import PipelineConfig
 
 
@@ -31,8 +31,37 @@ class StepTimer:
 
 
 def run_pipeline(cfg: PipelineConfig, config_path: Path) -> dict:
+    """Run every step for one config and record the run in the results database."""
     started = datetime.now()
     run_id = io.make_run_id(cfg, started)
+    engine = db.get_engine(cfg.output.db_path)
+    db.start_run(
+        engine,
+        db.Run(
+            run_id=run_id,
+            dataset_id=cfg.dataset.id,
+            config_yaml=config_path.read_text(),
+            config_hash=cfg.config_hash(),
+            package_versions=io.package_versions(),
+            started_at=started,
+            status="running",
+        ),
+    )
+    try:
+        return _run_steps(cfg, config_path, run_id, started, engine)
+    except BaseException:
+        finished = datetime.now()
+        db.finish_run(
+            engine,
+            run_id,
+            status="failed",
+            finished_at=finished,
+            runtime_s=round((finished - started).total_seconds(), 1),
+        )
+        raise
+
+
+def _run_steps(cfg: PipelineConfig, config_path: Path, run_id: str, started: datetime, engine) -> dict:
     out = cfg.output.results_dir / run_id
     fig_dir = out / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
@@ -153,6 +182,7 @@ def run_pipeline(cfg: PipelineConfig, config_path: Path) -> dict:
     print(sweep.drop(columns=["types_found"]).to_string(index=False))
 
     annotation_summary: dict = {}
+    markers = table = None
     if chosen is None:
         status = "awaiting_resolution_choice"
         print("clustering.chosen_resolution is null: sweep written, stopping before annotation.")
@@ -212,6 +242,7 @@ def run_pipeline(cfg: PipelineConfig, config_path: Path) -> dict:
         "dataset_id": cfg.dataset.id,
         "config_path": str(config_path),
         "config_hash": cfg.config_hash(),
+        "resource_sha256": cfg.resource_hashes(),
         "started_at": started.isoformat(timespec="seconds"),
         "finished_at": finished.isoformat(timespec="seconds"),
         "runtime_s": round((finished - started).total_seconds(), 1),
@@ -248,6 +279,17 @@ def run_pipeline(cfg: PipelineConfig, config_path: Path) -> dict:
         "h5ad_path": str(out / "adata.h5ad"),
     }
     io.write_json(summary, out / "summary.json")
+
+    # 13. Database rows (results in one transaction, then the runs row is closed)
+    db.write_results(engine, run_id, timer.timings, summary["qc"], sweep, markers, table)
+    db.finish_run(
+        engine,
+        run_id,
+        status=status,
+        finished_at=finished,
+        runtime_s=summary["runtime_s"],
+        h5ad_path=summary["h5ad_path"],
+    )
     with open(out / "thresholds.yaml", "w") as fh:
         yaml.safe_dump(thresholds, fh, sort_keys=False)
     print(f"wrote {out}")

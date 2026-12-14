@@ -1,7 +1,6 @@
 # Pipeline config for the 10x Genomics E18 mouse brain 10k (v3) dataset.
 # Every analysis parameter lives here. Code reads it through src/scpipe/config.py.
-# Values marked PROVISIONAL are placeholders that get decided (and logged in
-# docs/DECISIONS.md) at the phase noted next to them.
+# Comments point to the docs/DECISIONS.md entry behind each choice.
 
 dataset:
   id: e18brain
@@ -18,11 +17,11 @@ qc:
   mad_log1p_n_genes: 5
   mad_pct_counts_top_genes: 5
   mad_pct_mito: 3
-  pct_mito_ceiling: 8        # PROVISIONAL, check against this dataset in Phase 3
+  pct_mito_ceiling: 15       # safety net; the 3-MAD bound (11.0%) is active. DECISIONS.md D3.2
   min_cells_per_gene: 20     # from the scverse best-practices QC chapter
 
 doublets:
-  expected_doublet_rate: 0.05  # scanpy default; PROVISIONAL, revisit in Phase 1
+  expected_doublet_rate: 0.05  # scanpy default; checked for E18 in DECISIONS.md D3.3
   random_state: 0
 
 normalization:
@@ -35,7 +34,7 @@ hvg:
 pca:
   n_comps: 50
   scale: false               # see DECISIONS.md D1.6
-  n_pcs_for_neighbors: 30    # PROVISIONAL, decided from the variance plot in Phase 1
+  n_pcs_for_neighbors: 30    # same as PBMC; checked for E18 in DECISIONS.md D3.3
   random_state: 0
 
 neighbors:
@@ -52,7 +51,7 @@ clustering:
   silhouette_max_cells: 5000
   silhouette_random_state: 0
   leiden_n_iterations: -1    # run to convergence; see DECISIONS.md
-  chosen_resolution: null    # PROVISIONAL, decided from the sweep in Phase 2
+  chosen_resolution: 1.2     # see DECISIONS.md D3.4
 
 markers:
   method: wilcoxon
@@ -60,7 +59,7 @@ markers:
 
 annotation:
   marker_file: resources/markers/mouse_brain_e18.yaml
-  unknown_score_threshold: 0.0  # PROVISIONAL, decided in Phase 2
+  unknown_score_threshold: 0.0  # see DECISIONS.md D2.7 and D3.6
   score_ctrl_size: 50        # scanpy default: reference genes per marker gene
   score_n_bins: 25           # scanpy default: expression bins for picking reference genes
   score_random_state: 0

@@ -5,8 +5,8 @@
 # - A fine label maps to a coarse type only when the label name makes the lineage unambiguous.
 # - Labels with no coarse equivalent in our marker file stay unmapped and show up as "Unmapped".
 #   They are not forced into the nearest type, because that would inflate agreement.
-# - "Other T" collects T cell subsets that our marker lists cannot separate (MAIT, gamma-delta,
-#   NKT). The marker annotation never produces it, so these cells count as disagreements.
+# - "Innate-like T" collects MAIT, NKT and gamma-delta T cells, matching the marker type of the
+#   same name. "Cycling T cells" is left unmapped: it does not say which T subset.
 # Fine label names are copied exactly from the model (celltypist.models.Model.load(...).cell_types).
 
 models:
@@ -30,13 +30,12 @@ models:
         - Trm cytotoxic T cells
         - CD8a/a
         - CD8a/b(entry)
-      Other T:
+      Innate-like T:
         - MAIT cells
         - gamma-delta T cells
         - CRTAM+ gamma-delta T cells
         - Cycling gamma-delta T cells
         - NKT cells
-        - Cycling T cells
       NK:
         - NK cells
         - CD16+ NK cells
@@ -71,7 +70,16 @@ models:
         - pDC
       Platelet:
         - Megakaryocytes/platelets
+      HSPC:
+        - HSC/MPP
+        - CMP
+        - GMP
+        - MEMP
+        - Megakaryocyte-erythroid-mast cell progenitor
+        - Megakaryocyte precursor
+        - ELP
+        - Neutrophil-myeloid progenitor
     # Deliberately unmapped (ambiguous lineage or not expected in blood), e.g.:
     # Monocytes (does not say classical or non-classical), Cycling monocytes, Mono-mac,
-    # Transitional DC, pDC precursor, DC precursor, HSC/MPP and other progenitors,
+    # Transitional DC, pDC precursor, DC precursor, Cycling T cells, thymic progenitors,
     # tissue macrophages, erythroid cells, granulocytes, ILCs, mast cells.

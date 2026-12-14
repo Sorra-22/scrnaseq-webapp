@@ -145,7 +145,7 @@ Identical runs took 19.2 s and 43.5 s in total, mostly because Scrublet took 11.
 
 ## Phase 2: Clustering validation and annotation on PBMC 10k
 
-First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Numbers come from its `clustering_sweep.csv`, `annotations.csv`, `markers.csv` and `summary.json`. Entries marked PENDING REVIEW wait on the Phase 2 checkpoint.
+First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Run after the review: `pbmc10k_20261213-220220_95d23ac9` (resolution 1.2). Numbers come from each run's `clustering_sweep.csv`, `annotations.csv`, `markers.csv` and `summary.json`.
 
 ### D2.1 Marker lists: short, verified against PanglaoDB
 
@@ -157,7 +157,7 @@ First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Numbers com
   - Replaced IL3RA (CD123) in pDC with PTCRA. IL3RA is the standard flow cytometry pDC marker but PanglaoDB reports scRNA-seq sensitivity 0.00 for it.
 - **Limitation:** PanglaoDB has one "Monocytes" type. The CD14 vs CD16 monocyte split uses the standard classical/non-classical definition, so PanglaoDB verifies those genes as monocyte markers only.
 
-### D2.2 Leiden resolution sweep and the choice of 0.4 (PENDING REVIEW)
+### D2.2 Leiden resolution sweep: 1.2 chosen (changed from 0.4 after review)
 
 | Resolution | Clusters | Silhouette | Stability ARI (mean, min pair) | Known types found |
 |---|---|---|---|---|
@@ -171,6 +171,7 @@ First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Numbers com
 - Silhouette falls steadily as resolution rises, as expected: finer clusters sit closer together in PCA space. Used alone it would pick 0.2, which merges CD8 T cells into other clusters.
 - 0.4 was chosen first as the lowest resolution where all 9 marker types are the best label of some cluster, with the highest silhouette among those and the same 13 clusters from all 5 seeds.
 - **Problem found in review:** "types found" only checks that each label appears somewhere, not that clusters are pure. Comparing with CellTypist showed that naive CD4 and naive CD8 T cells stay in one cluster at every resolution up to 1.0 (316 naive CD8 with 1,187 naive CD4 at 0.4). They separate only at 1.2 (a cluster of 306 naive CD8 and 23 naive CD4).
+- **Final choice: 1.2** (approved at the Phase 2 review). Separating naive CD4 from naive CD8 T cells, two canonical blood populations, was judged more important than the higher silhouette and stability at 0.4. The split is not a seed artefact: across all 5 seeds at 1.2, one cluster held 306 or 307 of the 316 CellTypist naive CD8 cells and 23 to 25 naive CD4 cells. Cost: silhouette 0.19 instead of 0.32 and mean stability ARI 0.80 instead of 0.86; some populations (CD14 monocytes, B cells, CD4 T) are split into several clusters that receive the same label, which does not change the cell-level labels.
 - Leiden is run until the partition stops improving (`leiden_n_iterations: -1`) rather than for a fixed 2 iterations, so seed stability measures the data and not an unfinished optimisation.
 
 ### D2.3 CellTypist label map
@@ -179,10 +180,41 @@ First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Numbers com
 - **Rule:** a fine label is mapped only when its name makes the coarse type clear. Ambiguous or non-blood labels (for example "Monocytes" without classical or non-classical, progenitors, tissue macrophages) stay "Unmapped". Forcing them into the nearest type would inflate agreement.
 - MAIT, gamma-delta and NKT cells map to "Other T", which the marker annotation cannot produce, so these count as disagreements.
 
-### D2.4 First annotation result at resolution 0.4
+### D2.4 First annotation result at resolution 0.4 (superseded by D2.8)
 
 10 of 13 clusters agree. Cell-level ARI between marker labels and mapped CellTypist labels: 0.737. 75.3% of cells get the same label from both. Three clusters were flagged:
 
 - **Cluster 2 (1,505 cells), marker label CD8 T, CellTypist CD4 T (79%).** Naive T cells (CCR7 in 71%, SELL in 81%; top Wilcoxon markers are ribosomal protein genes). CellTypist splits it into 1,187 naive CD4 and 316 naive CD8. CD4 mRNA is detected in only 26% of cells and CD8A in 20%, so the marker scores are close (CD8 T 0.48 vs CD4 T 0.42) and the cluster label is wrong for most cells.
 - **Cluster 3 (905 cells), marker label NK, CellTypist Other T (70%).** T cells (CD3E in 96%) with MAIT features (SLC4A10 34%, KLRB1 75%, GZMK 85%); CellTypist calls 631 of them MAIT cells and 260 effector or memory CD8 T. They express cytotoxic genes shared with NK cells (NKG7 99%, GNLY 47%), and the marker file has no type for innate-like T cells, so NK scores highest.
 - **Cluster 12 (26 cells), marker label cDC with a weak score (0.11), CellTypist Megakaryocyte precursor (100%, unmapped).** CD34 in 100% of cells, top markers CD34, PRSS57, SOX4, CDK6, CYTL1: circulating hematopoietic stem and progenitor cells. Median 18,907 counts and 4,028 genes, about 3 times the dataset median, consistent with larger progenitor cells. Doublet score median 0.10, below the 0.196 cutoff.
+
+### D2.5 Innate-like T marker type added (approved)
+
+- **Chosen:** a marker type "Innate-like T" with KLRB1 (CD161), ZBTB16 (PLZF) and RORA, from PanglaoDB's "Natural killer T cells" list. CellTypist's MAIT, NKT and gamma-delta labels map to it.
+- **Why:** MAIT and similar T cells express cytotoxic genes shared with NK cells, so with no type of their own they were labelled NK (D2.4, cluster 3). The genes were picked on biology (the PLZF-driven innate-like T program and CD161) rather than by which genes fit this dataset best, to avoid fitting the markers to the answer.
+- **Caveat:** PanglaoDB reports human scRNA-seq sensitivity 0.00 for all three genes, meaning they are listed from curation but PanglaoDB's own human data did not measure them. Same for the HSPC genes in D2.6.
+- **Alternative:** leave the type out and report the mislabel as a limitation.
+
+### D2.6 HSPC marker type added (approved)
+
+- **Chosen:** "HSPC" with CD34, BAALC, HLF and MEIS1 from PanglaoDB's "Hematopoietic stem cells" list. CellTypist progenitor labels (HSC/MPP, CMP, GMP, MEMP, megakaryocyte-erythroid-mast cell progenitor, megakaryocyte precursor, ELP, neutrophil-myeloid progenitor) map to it.
+- **Why:** a 26-cell cluster with CD34 in every cell was weakly labelled cDC. A small number of CD34+ progenitors circulate in healthy blood.
+- **Alternative:** label it Unknown through the score threshold.
+
+### D2.7 Unknown score threshold: 0
+
+- **Chosen:** `annotation.unknown_score_threshold: 0`. A cluster is Unknown if even its best cell-type score is at or below 0.
+- **Why:** `score_genes` subtracts the mean expression of reference genes with matched overall expression, so 0 means "the markers are no higher than background". A cluster must show at least some marker enrichment to be labelled.
+- **Why not higher:** at resolution 1.2 the score size did not separate right from wrong labels. The wrong Treg label scored 0.373, while the correct HSPC and CD4 T labels scored 0.414 and 0.440. Errors came from which genes are in the lists (D2.8), not from weak scores. Any cutoff above 0 would be fitted to this dataset without evidence that it helps.
+- **Result:** no cluster was Unknown at any resolution.
+
+### D2.8 Annotation result at resolution 1.2
+
+17 of 20 clusters agree. Cell-level ARI between marker labels and mapped CellTypist labels: 0.901 (0.737 at 0.4 before D2.5 and D2.6). 92.1% of cells get the same label from both. Naive CD8 T cells form their own cluster (cluster 11, 331 cells, CD8B in 92%), MAIT cells are labelled Innate-like T (cluster 8, 98% agreement) and the HSPC cluster is labelled HSPC (cluster 18, 100%).
+
+Remaining flags (`results/pbmc10k_20261213-220220_95d23ac9/annotations.csv`):
+
+- **Cluster 10 (385 cells): marker label NK, CellTypist CD8 T (67%).** Effector and memory CD8 T cells plus some MAIT cells (CD3E 96%, CD8A 61%; CellTypist 258 cytotoxic CD8, 127 MAIT). Cause: the NK list contains NKG7 and GNLY, cytotoxic granule genes that cytotoxic T cells also express (NKG7 in 100% of this cluster). Genes that separate NK from these T cells are KLRF1 (26% here vs 97% in the NK cluster) and FCGR3A (28% vs 84%).
+- **Cluster 14 (114 cells): marker label CD8 T, CellTypist CD4 T (100%, all Regulatory T cells).** Tregs: FOXP3 39%, CTLA4 44%, IL2RA 37%, CD8A only 6%. Cause: the CD4 T list contains IL7R, and Tregs are characteristically IL7R (CD127) low, which pulls their CD4 score under the CD8 score.
+- **Cluster 16 (61 cells): Platelet, agrees, but CellTypist calls 21 of the cells naive CD4 T.** PPBP and PF4 are in 100% of the cells; median counts 3,299. Most likely platelets attached to T cells, which is common in blood preparations. Label kept.
+- **Cluster 19 (16 cells): marker label Innate-like T, CellTypist ILC3 (100%, unmapped).** Innate lymphoid cells: CD3E in only 6%, KLRB1 94%. The marker file has no ILC type; given 16 cells, this is reported rather than fixed.

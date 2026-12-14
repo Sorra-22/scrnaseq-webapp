@@ -7,6 +7,9 @@ CD8 T	CD3D	True	T cells	1.0	0.96	0.057
 CD8 T	CD3E	True	T cells	1.0	0.81	0.038
 CD8 T	CD8A	True	T cells; T cytotoxic cells	1.0; nan	0.17; 0.00	0.003; 0.016
 CD8 T	CD8B	True	T cells	nan	0.18	0.002
+Innate-like T	KLRB1	True	Natural killer T cells	1.0	0.00	0.048
+Innate-like T	ZBTB16	True	Natural killer T cells	1.0	0.00	0.012
+Innate-like T	RORA	True	Natural killer T cells	1.0	0.00	0.014
 NK	NKG7	True	NK cells	1.0	0.95	0.088
 NK	GNLY	True	NK cells	1.0	0.85	0.064
 NK	KLRD1	True	NK cells	1.0	0.59	0.026
@@ -38,3 +41,7 @@ Platelet	PPBP	True	Platelets	1.0	1.00	0.002
 Platelet	PF4	True	Megakaryocytes; Platelets	1.0; 1.0	0.00; 1.00	0.003; 0.002
 Platelet	GP9	True	Megakaryocytes; Platelets	1.0; 1.0	0.00; 0.50	0.001; 0.000
 Platelet	ITGA2B	True	Megakaryocytes; Platelets	1.0; 1.0	0.00; 0.50	0.004; 0.003
+HSPC	CD34	True	Hematopoietic stem cells	1.0	0.00	0.040
+HSPC	BAALC	True	Hematopoietic stem cells	1.0	0.00	0.015
+HSPC	HLF	True	Hematopoietic stem cells	1.0	0.00	0.000
+HSPC	MEIS1	True	Hematopoietic stem cells	1.0	0.00	0.038

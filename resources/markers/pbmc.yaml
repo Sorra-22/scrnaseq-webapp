@@ -30,6 +30,12 @@ cell_types:
   CD8 T:
     panglaodb_cell_types: [T cytotoxic cells, T cells]
     genes: [CD3D, CD3E, CD8A, CD8B]
+  Innate-like T:
+    # MAIT, NKT and similar T cells. They share cytotoxic genes with NK cells, so without this
+    # type they score as NK (DECISIONS.md D2.5). Genes chosen for the innate-like T program:
+    # KLRB1 (CD161), ZBTB16 (PLZF transcription factor), RORA.
+    panglaodb_cell_types: [Natural killer T cells]
+    genes: [KLRB1, ZBTB16, RORA]
   NK:
     panglaodb_cell_types: [NK cells]
     genes: [NKG7, GNLY, KLRD1, KLRF1]
@@ -58,3 +64,7 @@ cell_types:
   Platelet:
     panglaodb_cell_types: [Platelets, Megakaryocytes]
     genes: [PPBP, PF4, GP9, ITGA2B]
+  HSPC:
+    # Circulating hematopoietic stem and progenitor cells (DECISIONS.md D2.6).
+    panglaodb_cell_types: [Hematopoietic stem cells]
+    genes: [CD34, BAALC, HLF, MEIS1]

@@ -408,3 +408,43 @@ The same config (same hash) was run on the laptop (macOS arm64) and in the conta
 - **Where the differences land:** in E18 all 174 cells whose marker label differs move between Intermediate progenitor and Excitatory neuron, the developmental boundary already flagged in D3.8. No cell type appears or disappears.
 - **What "reproducible" means here:** on one platform, re-running reproduced `annotations.csv` and `clustering_sweep.csv` byte for byte (checked on the laptop, D3.7 and D4.5). Across platforms, every step up to PCA is identical and the conclusions hold, but cluster numbers and the last digits of the agreement scores can differ. The numbers in this repo and README come from the laptop runs.
 - **Not done:** forcing bit-identical results across platforms (for example by pinning the BLAS library build) was not attempted.
+
+## Phase 6: Benchmark, app export, README, deployment
+
+### D6.1 jupyterlab and ipykernel added for the baseline notebook
+- **Chosen:** `jupyterlab=4.7.0` and `ipykernel=7.4.0` in `environment.yml` (approved at the start of Phase 6). No other package changed.
+- **Why:** the turnaround benchmark needs a manual notebook run in the same environment as the pipeline, so both use the same package versions and the comparison measures the workflow, not the software.
+- **Alternative:** a separate notebook environment. Rejected because version differences would add a second variable to the timing comparison.
+
+### D6.2 Manual baseline notebook does the same analysis by hand
+- **Chosen:** `notebooks/manual_baseline.ipynb` runs the PBMC analysis with plain scanpy calls, step by step, without importing `scpipe`. Choices a person would make by looking at plots (mito ceiling 15, 30 PCs, resolution 1.2) are in cells marked "YOUR CHOICE". The first and last cells record wall-clock time.
+- **Check that it is the same analysis:** an executed copy (not committed) kept 10,326 cells after QC filtering, removed 486 doublets and ended with 9,840 cells, the same as the pipeline. Its clusters at resolution 1.2 had ARI 1.0 against the pipeline's, and the marker labels were 100% identical. Silhouette values differ in the third decimal (0.427 vs 0.422 at resolution 0.2) because the 5,000-cell subsample uses a different random draw.
+- **Why it matters:** if the notebook did less work than the pipeline, the benchmark would understate the saving; if it did more, it would overstate it.
+
+### D6.3 Turnaround benchmark: what is measured and who measures it
+- **Chosen:** `benchmarks/turnaround.csv` has one row for the manual notebook and one for the pipeline. The manual row holds the person's hands-on and wall-clock minutes. The pipeline row holds a `run_id` and the person's review minutes; the pipeline's run time is read from `runs.runtime_s` in the database, not typed in. `benchmarks/compute_turnaround.py` reports two numbers:
+  - turnaround reduction = 1 - (pipeline run time + review time) / manual wall-clock time
+  - hands-on reduction = 1 - review time / manual hands-on time
+- **Why:** the resume claims a turnaround reduction, so wall-clock time is the main number. Hands-on time is reported as well because it is what a scientist actually saves.
+- **What the repo does not do:** fill in timings. The CSV is a blank template and the script refuses to run on blank values. The README shows "not measured yet" until `benchmarks/turnaround_result.json` exists.
+
+### D6.4 Slim export for the deployed app
+- **Chosen:** `python -m scpipe export-app-data --run-id <id>` writes, per run, an h5ad with all cells, all `obs` columns, the UMAP coordinates (float32), and expression (log-normalized, float32, gzip) for highly variable genes, every gene in the `markers` table, every gene in the curated marker lists and the UMAP sanity genes. It also writes `app_data/scpipe.db`, a new database with the same schema holding only the exported runs, with `h5ad_path` pointing into `app_data/`.
+- **Numbers:** PBMC 12.0 MB (9,840 cells, 2,099 of 15,775 genes), E18 9.3 MB (9,190 cells, 2,093 of 15,107 genes), database 0.19 MB; 21.5 MB in total, under the 50 MB limit. The export stops with an error if the total goes over 50 MB.
+- **Check:** the app reading `app_data/` shows the same agreement numbers as with the full results (E18 19 of 24 clusters, 83.0%, ARI 0.828; PBMC ARI 0.914).
+- **Trade-off:** in the deployed app the gene search covers about 2,100 genes instead of about 15,000. The gene tab says how many genes can be searched so a user is not surprised.
+- **Alternative:** keep every gene with sparse storage. Rejected because it would be close to or over the 50 MB limit and most of those genes are not used by any view.
+
+### D6.5 The app finds its data without configuration
+- **Chosen:** the app uses `SCPIPE_DB` if set, else `results/scpipe.db` if it exists, else `app_data/scpipe.db`.
+- **Why:** on a laptop with results the app shows the full data; in the deployed copy, where `results/` does not exist, it falls back to the slim export with no settings to change.
+
+### D6.6 Deployment on Streamlit Community Cloud
+- **Chosen:** Streamlit Community Cloud (approved at the start of Phase 6), entry point `app/app.py`, Python 3.11, packages from `app/requirements.txt`.
+- **Why a separate requirements file:** Streamlit Community Cloud uses a dependency file in the entry point's folder before one at the repo root. The app needs only the reading side (streamlit, plotly, pandas, anndata, SQLAlchemy and a few others), not scanpy, CellTypist or Jupyter, so the deployed install is smaller and faster. Versions are pinned to the same ones as `environment.yml`.
+- **Check:** in a clean virtual environment installed only from `app/requirements.txt` (no scanpy), with a copy of the committed files and no `results/` folder, the app loaded both runs and showed the numbers above with no errors.
+- **Not done by the repo:** pushing to GitHub and creating the app on Streamlit Community Cloud. Those are done by the repo owner; the live link then goes in `docs/readme_settings.yaml`.
+
+### D6.7 README generated from results
+- **Chosen:** `scripts/make_readme.py` writes `README.md` from `results/scpipe.db` (completed runs only), each run's `summary.json`, `benchmarks/turnaround_result.json` if present, and `data/manifest.yaml`. It copies three figures per run into `docs/figures/` (1.4 MB) because `results/` is not committed. Settings that are decisions rather than results (demo link, a note about the rebuild) are in `docs/readme_settings.yaml`. The script stops if the text contains one of the banned words or an em dash.
+- **Why:** every number in the README then comes from a stored result, and rerunning the script after a new run or a filled-in benchmark updates them all at once.

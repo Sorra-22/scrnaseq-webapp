@@ -1,0 +1,14 @@
+# Dependencies for the deployed app only (Streamlit Community Cloud reads this file because it
+# sits next to the entrypoint app/app.py; it takes precedence over the root environment.yml).
+# The app reads app_data/ and never runs the analysis, so scanpy and celltypist are not needed.
+# Versions match environment.yml.
+streamlit==1.68.0
+plotly==7.2.0
+pandas==2.3.3
+numpy==2.4.6
+scipy==1.17.1
+h5py==3.16.0
+anndata==0.12.19
+scikit-learn==1.7.2
+sqlalchemy==2.1.10
+pyyaml==6.0.3

@@ -8,7 +8,8 @@ No Streamlit code lives here, so these functions can be tested on their own. Cac
 in app.py.
 
 Paths:
-- SCPIPE_DB: the database file (default results/scpipe.db in the repo).
+- SCPIPE_DB: the database file (default results/scpipe.db in the repo, or app_data/scpipe.db when
+  there are no local results, as on the deployed app).
 - SCPIPE_ROOT: the folder that relative h5ad paths in the database are resolved against
   (default: the repo root).
 """
@@ -34,7 +35,11 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 def db_path() -> Path:
-    return Path(os.environ.get("SCPIPE_DB", REPO / "results" / "scpipe.db"))
+    """SCPIPE_DB if set; else the full local results; else the slim export used by the deployed app."""
+    if "SCPIPE_DB" in os.environ:
+        return Path(os.environ["SCPIPE_DB"])
+    full = REPO / "results" / "scpipe.db"
+    return full if full.exists() else REPO / "app_data" / "scpipe.db"
 
 
 def data_root() -> Path:

@@ -10,6 +10,8 @@ results/
 *.h5
 *.loom
 *.mtx.gz
+# Exception: the slim exports for the deployed app (python -m scpipe export-app-data, < 50 MB total)
+!app_data/*.h5ad
 
 # Python
 __pycache__/

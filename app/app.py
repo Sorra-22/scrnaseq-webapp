@@ -306,6 +306,7 @@ with tab_umap:
             )
             if defaults:
                 st.caption("Genes used as sanity checks for this dataset: " + ", ".join(defaults))
+            st.caption(f"{len(options):,} genes can be searched in this copy of the data.")
             fig = continuous_umap(cd, gene_values(h5ad, gene), gene)
         elif choice == "Quality-control metric":
             qc_label = st.selectbox("Metric", list(QC_METRICS))

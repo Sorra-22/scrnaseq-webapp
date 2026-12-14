@@ -10,10 +10,9 @@ CD8 T	CD8B	True	T cells	nan	0.18	0.002
 Innate-like T	KLRB1	True	Natural killer T cells	1.0	0.00	0.048
 Innate-like T	ZBTB16	True	Natural killer T cells	1.0	0.00	0.012
 Innate-like T	RORA	True	Natural killer T cells	1.0	0.00	0.014
-NK	NKG7	True	NK cells	1.0	0.95	0.088
-NK	GNLY	True	NK cells	1.0	0.85	0.064
-NK	KLRD1	True	NK cells	1.0	0.59	0.026
 NK	KLRF1	True	NK cells	1.0	0.26	0.015
+NK	KLRD1	True	NK cells	1.0	0.59	0.026
+NK	FCGR3A	True	NK cells	1.0	0.07	0.035
 B	MS4A1	True	B cells; B cells memory; B cells naive	1.0; 1.0; 1.0	0.48; 0.00; 1.00	0.011; 0.020; 0.016
 B	CD79A	True	B cells; B cells memory; B cells naive	1.0; 1.0; 1.0	0.98; 0.00; 0.93	0.025; 0.043; 0.039
 B	CD79B	True	B cells; B cells memory; B cells naive	1.0; 1.0; 1.0	0.92; 0.00; 1.00	0.026; 0.043; 0.038

@@ -26,6 +26,9 @@ source:
 cell_types:
   CD4 T:
     panglaodb_cell_types: [T helper cells, T cells]
+    # IL7R is kept even though Tregs are IL7R (CD127) low: removing it left CD4 T cells scored
+    # mostly by the CD3 genes they share with CD8 T cells, because CD4 mRNA is detected in only
+    # a minority of CD4 T cells (DECISIONS.md D2.9).
     genes: [CD3D, CD3E, IL7R, CD4]
   CD8 T:
     panglaodb_cell_types: [T cytotoxic cells, T cells]
@@ -38,7 +41,9 @@ cell_types:
     genes: [KLRB1, ZBTB16, RORA]
   NK:
     panglaodb_cell_types: [NK cells]
-    genes: [NKG7, GNLY, KLRD1, KLRF1]
+    # NKG7 and GNLY left out: cytotoxic granule genes also expressed by effector CD8 T cells,
+    # which made those T cells score as NK (DECISIONS.md D2.9).
+    genes: [KLRF1, KLRD1, FCGR3A]
   B:
     panglaodb_cell_types: [B cells, B cells naive, B cells memory]
     genes: [MS4A1, CD79A, CD79B, CD19]

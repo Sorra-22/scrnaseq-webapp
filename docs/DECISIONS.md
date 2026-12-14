@@ -145,7 +145,7 @@ Identical runs took 19.2 s and 43.5 s in total, mostly because Scrublet took 11.
 
 ## Phase 2: Clustering validation and annotation on PBMC 10k
 
-First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Run after the review: `pbmc10k_20261213-220220_95d23ac9` (resolution 1.2). Numbers come from each run's `clustering_sweep.csv`, `annotations.csv`, `markers.csv` and `summary.json`.
+First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Run after the review: `pbmc10k_20261213-220220_95d23ac9` (resolution 1.2). Final Phase 2 run, after D2.9: `pbmc10k_20261213-220618_95d23ac9`. Numbers come from each run's `clustering_sweep.csv`, `annotations.csv`, `markers.csv` and `summary.json`.
 
 ### D2.1 Marker lists: short, verified against PanglaoDB
 
@@ -208,7 +208,7 @@ First full run: `pbmc10k_20261213-175507_0f73b8c9` (resolution 0.4). Run after t
 - **Why not higher:** at resolution 1.2 the score size did not separate right from wrong labels. The wrong Treg label scored 0.373, while the correct HSPC and CD4 T labels scored 0.414 and 0.440. Errors came from which genes are in the lists (D2.8), not from weak scores. Any cutoff above 0 would be fitted to this dataset without evidence that it helps.
 - **Result:** no cluster was Unknown at any resolution.
 
-### D2.8 Annotation result at resolution 1.2
+### D2.8 Annotation result at resolution 1.2, before D2.9 (superseded)
 
 17 of 20 clusters agree. Cell-level ARI between marker labels and mapped CellTypist labels: 0.901 (0.737 at 0.4 before D2.5 and D2.6). 92.1% of cells get the same label from both. Naive CD8 T cells form their own cluster (cluster 11, 331 cells, CD8B in 92%), MAIT cells are labelled Innate-like T (cluster 8, 98% agreement) and the HSPC cluster is labelled HSPC (cluster 18, 100%).
 
@@ -218,3 +218,24 @@ Remaining flags (`results/pbmc10k_20261213-220220_95d23ac9/annotations.csv`):
 - **Cluster 14 (114 cells): marker label CD8 T, CellTypist CD4 T (100%, all Regulatory T cells).** Tregs: FOXP3 39%, CTLA4 44%, IL2RA 37%, CD8A only 6%. Cause: the CD4 T list contains IL7R, and Tregs are characteristically IL7R (CD127) low, which pulls their CD4 score under the CD8 score.
 - **Cluster 16 (61 cells): Platelet, agrees, but CellTypist calls 21 of the cells naive CD4 T.** PPBP and PF4 are in 100% of the cells; median counts 3,299. Most likely platelets attached to T cells, which is common in blood preparations. Label kept.
 - **Cluster 19 (16 cells): marker label Innate-like T, CellTypist ILC3 (100%, unmapped).** Innate lymphoid cells: CD3E in only 6%, KLRB1 94%. The marker file has no ILC type; given 16 cells, this is reported rather than fixed.
+
+### D2.9 Marker fixes after the 1.2 review: NK changed, CD4 T kept
+
+Both fixes from D2.8 were tried (approved), one at a time, and judged on all clusters, not only the two they targeted.
+
+- **NK: NKG7 and GNLY removed, kept.** New list: KLRF1, KLRD1, FCGR3A. NKG7 and GNLY are cytotoxic granule genes that effector CD8 T cells also express. Cluster 10 (effector CD8 T plus some MAIT) changed from NK to CD8 T, and the real NK cluster (5) kept its NK label with a margin of 0.92. FCGR3A (CD16) is now in both the NK and the CD16 monocyte lists; the other genes in each list separate them.
+- **CD4 T: removing IL7R was tried and reverted.** It fixed the Treg cluster (14), but broke two large CD4 clusters: cluster 2 (1,099 naive CD4 T) became CD8 T by a margin of 0.002, and cluster 3 (1,070 memory CD4 T) became Innate-like T. Cell-level ARI fell from 0.901 to 0.685 (run `pbmc10k_20261213-220505_95d23ac9`). The reason: CD4 mRNA is detected in only a minority of CD4 T cells, so without IL7R the CD4 score rests mainly on CD3D and CD3E, which CD8 T cells share. Memory CD4 T cells also express KLRB1 and RORA, which tipped them toward Innate-like T. IL7R was put back.
+- **Lesson:** a mean-score approach needs at least one well-detected gene that separates each pair of similar types. Changing one list can move clusters that were not the target, so every change was checked against the whole table.
+
+### D2.10 Final annotation result for PBMC 10k (resolution 1.2)
+
+Run `pbmc10k_20261213-220618_95d23ac9`. 18 of 20 clusters agree. Cell-level ARI between marker labels and mapped CellTypist labels: 0.914. 94.8% of cells get the same label from both.
+
+Progression: 0.737 at resolution 0.4 with the first markers (D2.4), 0.901 at 1.2 with the Innate-like T and HSPC types (D2.8), 0.914 after the NK fix (D2.9).
+
+Remaining disagreements, kept and documented rather than fixed:
+
+- **Cluster 14 (114 cells): marker label CD8 T, CellTypist CD4 T (all Regulatory T cells).** Tregs (FOXP3 39%, CTLA4 44%, IL2RA 37%, CD8A 6%) are IL7R low, so they lose the CD4 score's IL7R contribution. The fix that would correct them (D2.9) mislabels about 2,200 conventional CD4 T cells. A Treg marker type would be the proper fix; not added, to keep the marker set at canonical PBMC populations.
+- **Cluster 19 (16 cells): marker label Innate-like T, CellTypist ILC3 (unmapped).** Innate lymphoid cells (CD3E in 6%, KLRB1 94%). There is no ILC marker type.
+- **Cluster 16 (61 cells): Platelet, agrees.** 21 cells are called naive CD4 T by CellTypist; all cells express PPBP and PF4. Most likely platelets attached to T cells.
+- **Cluster 10 (385 cells): CD8 T, agrees at 67%.** The rest are MAIT cells (127, CellTypist). Effector CD8 T and MAIT cells are transcriptionally close and form one cluster at this resolution.

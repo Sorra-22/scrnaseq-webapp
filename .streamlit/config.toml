@@ -1,0 +1,12 @@
+# Streamlit settings for app/app.py.
+[theme]
+# The chart colours are chosen and checked for a light background (docs/DECISIONS.md D4.3).
+base = "light"
+# Blue from the same palette, so progress bars and selections do not read as warnings (red).
+primaryColor = "#257de0"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false

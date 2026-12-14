@@ -242,7 +242,7 @@ Remaining disagreements, kept and documented rather than fixed:
 
 ## Phase 3: Database layer and second dataset (E18 mouse brain)
 
-Final runs: `pbmc10k_20261213-222229_bd888be3` and `e18brain_20261213-222324_f04557eb`. Earlier runs stay in the database with status `superseded`.
+Final runs at the end of Phase 3: `pbmc10k_20261213-222229_bd888be3` and `e18brain_20261213-222324_f04557eb`. These were re-run in Phase 4 with identical results (D4.5). Earlier runs stay in the database with status `superseded`.
 
 ### D3.1 Database design
 
@@ -318,3 +318,35 @@ Remaining disagreements, kept and documented:
 - **Cluster 15 (272 cells): marker label Radial glia, CellTypist split between glutamatergic neuron (144) and glioblast (126).** Most likely low-quality cells: median 1,179 counts and 880 genes, against 7,597 and 2,968 for the whole dataset. Their mito percentage is normal (4.7%), so the mito filter did not catch them; they passed the 5-MAD lower bounds on counts (518) and genes (534). Their top-ranked genes are Gm42418, Malat1 and Son rather than cell-type genes. The cluster is kept, flagged here, and not removed: removing it would mean adding a QC rule after seeing the clusters.
 - **Cluster 20 (171 cells): marker label Intermediate progenitor, CellTypist glutamatergic neuron (65%).** Newborn neurons at the transition: Eomes 49%, Neurod6 82%. A boundary call between two adjacent stages.
 - **Cluster 21 (133 cells): Pericyte, agrees at 51%.** CellTypist calls 68 cells pericytes and 65 endothelial. Cldn5 51% and Pecam1 42% alongside Pdgfrb 51% and Rgs5 56%: the two vascular types are merged into one cluster at this resolution because there are few of each.
+
+## Phase 4: Streamlit app
+
+### D4.1 The app reads stored results only, and only the parts it needs
+
+- **Chosen:** `app/app.py` (page) plus `app/viewdata.py` (data access, no Streamlit code). The database is opened read-only (SQLite `mode=ro`), so the app cannot change results. From each run's h5ad the app reads only the cell table (`obs`), the UMAP coordinates and the log-normalized expression matrix, not the raw counts layer or the neighbor graphs.
+- **Why:** the project spec says the app reads the database and saved h5ad files and never reruns the analysis. Reading only three parts of the file loads a run in about 0.5 to 0.6 s (measured for both runs) instead of loading the full 125 to 150 MB file.
+- **Expression lookups:** the matrix is converted once to column-compressed form, so reading one gene for all cells is a single column slice. Loaded runs, query results, gene values and dot-plot tables are cached (`st.cache_resource` for the loaded data, `st.cache_data` for derived tables), so switching tabs or colourings does not reread anything.
+- **Paths:** `SCPIPE_DB` and `SCPIPE_ROOT` environment variables point the app at another database and data folder. Phase 6 will use this to run the app on the slim `app_data/` export.
+- **Alternative considered:** loading the whole AnnData with `read_h5ad`. Simpler code, but slower and it holds the counts layer and graphs in memory for nothing.
+
+### D4.2 Only completed runs are listed
+
+- **Chosen:** the run menu lists runs with status `completed`, labelled by the dataset's name from the stored config. Superseded, failed and in-progress runs are not offered.
+- **Why:** a non-technical user choosing between seven runs, five of them superseded, would not know which to pick. The history stays in the database for anyone who queries it (`scripts/db_sample_queries.sql`).
+
+### D4.3 Chart design
+
+- **Categories with more than 8 groups:** the colour palette has 8 slots (validated reference palette). Clusters and cell types often exceed 8, so groups 9 to 24 reuse a colour with a different marker shape, and every group is labelled on the plot at its median position, so colour is never the only way to tell groups apart. Beyond 24 groups (only the detailed CellTypist labels), the smallest groups are shown in grey as "Other". A highlight box colours up to 3 chosen groups and greys the rest, for reading one population at a time. On-plot labels are skipped for groups under 1% of cells, to limit overlap; they remain in the legend and hover text.
+- **Gene expression and QC metrics:** one blue hue from light to dark. The lowest step is a grey-blue rather than near-white, so cells with zero expression still show the shape of the map on a white background.
+- **Resolution sweep:** three small panels side by side (clusters, silhouette, stability), not one chart with two y-axes, because the three measures have different scales. All y-axes start at 0. With auto-scaled axes, the E18 silhouette values (0.175 to 0.190) looked like large swings, which contradicts D3.4. The chosen resolution is marked with a labelled dashed line.
+- **Confusion heatmap:** each row (marker label) is normalised to sum to 1, so large and small cell types can be read on the same colour scale. Exact cell counts are in the hover text and in a table below.
+- **Theme:** fixed light theme with the palette's blue as the accent colour, since the colours were chosen for a light background and Streamlit's default red accent reads as a warning on the agreement bars.
+
+### D4.4 Agreement numbers in the app are recomputed from the stored labels
+
+- The per-cluster table comes from the `annotations` table. The cell-level ARI and the share of cells with the same label are not stored in the database (they are in `summary.json`), so the app recomputes them from the per-cell labels in the h5ad with the same definitions as `scpipe.annotate.compare_annotations`. Both match the pipeline: PBMC 0.914 and 94.8%, E18 0.828 and 83.0%.
+
+### D4.5 Final runs after Phase 4
+
+- Runs: `pbmc10k_20261213-231937_bd888be3` and `e18brain_20261213-232034_f04557eb`.
+- **Why re-run:** the database stores the config file's full text, and the stored text still had the comments from before the Phase 3 clean-up. The comments do not change the hash, and the re-runs reproduced `annotations.csv` and `clustering_sweep.csv` byte for byte. The two Phase 3 runs are marked `superseded`.

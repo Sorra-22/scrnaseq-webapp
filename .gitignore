@@ -30,3 +30,6 @@ dist/
 
 # CellTypist model cache if redirected into the repo
 models/
+
+# Local preview launcher (machine-specific paths)
+.claude/launch.json

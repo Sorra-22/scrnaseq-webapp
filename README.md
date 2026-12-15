@@ -4,6 +4,8 @@
 
 Live demo: not deployed yet.
 
+This repository is a 2026 rebuild of a project first built in 2025.
+
 ## What this project does
 
 - Runs a single-cell RNA-seq analysis from a 10x Genomics count matrix to annotated cell types with one command and one config file: quality control, doublet removal, normalization, highly variable genes, PCA, UMAP, Leiden clustering with a resolution sweep, marker genes, marker-based annotation, and a CellTypist cross-check.

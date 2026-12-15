@@ -2,4 +2,4 @@
 # demo_url: the Streamlit Community Cloud URL once deployed (null until then).
 demo_url: null
 # rebuild_note: optional sentence placed under the title (null = no note). Decided at the Phase 6 STOP.
-rebuild_note: null
+rebuild_note: "This repository is a 2026 rebuild of a project first built in 2025."
